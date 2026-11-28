@@ -11895,7 +11895,7 @@ var WM_CHANGES = [
  ['C1','Home: summit card, then the next walk'],['C2','Progress › Summits list'],['C3','Cards view (dropped 28 Nov, you said drop it)'],['C4','Your summits map'],
  ['C5','First hills view until 10 hills'],['C6','Patches: one row of filters'],['C7','Hill page: In your journal'],
  ['C8','A hill can be on many days out'],['C9','Days out, built on top of the old records'],['C10','Mark sheet: which day out it joins'],
- ['C11','After Mark it: the bar, Finish your day'],['C12','Finish your day opens the editor'],['C13','The new Journal'],
+ ['C11','After Mark it: the bar, Finish your day'],['C12','Finish your day opens the editor'],['C13','The Journal list (dropped 28 Nov: the live list stays, each day opens the new day page)'],
  ['C14','One Add sheet'],['C15','Your photo opens You'],['C16','Who came on the day out'],['C17','One post per day out'],
  ['C18','Share something: Ideas for you'],['C19','An adventure, refined'],['C20','Marks to Community: three choices'],
  ['C21','Profile tabs (dropped, stays as v455)'],['C22','Map › Find hills'],['C23','Side menu: one number'],['C24','Settings from You'],
@@ -11906,10 +11906,10 @@ var WM_CHANGES = [
  ['C39','Profile background: map contours'],['C40','Editor wherever you add a photo'],['C41','Stickers in messages'],
  ['C42','Km or miles, metres or feet everywhere'],['C43','Text size, taps, outlines'],['C44','Six short animations'],
  ['C45','Several photos at once'],['C46','Hill page ⋯ menu'],['C47','Long names shrink, then cut'],['C48','I walk with a dog switch'],
- ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)']
+ ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)']
 ];
 /* Built so far. Only these do anything when switched on. */
-var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C13:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1};
+var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1};
 var WM_SW_KEY = 'waymark.switches';
 var WM_TEST_COPY = !!window.__wmTest;
 function wmSwitches(){
@@ -20185,7 +20185,7 @@ function renderPatchesPage(){
   if (pack && !dogTabOn()){ pack = false; ui.patchView = 'cork'; }
   const kitv = ui.patchView === 'kit';
   const dogs = dogTabOn();
-  let s = (pack || kitv) ? (wmOn('C15') ? '<button class="hlback" data-p6="youback">' + ti('arrow-left') + 'You</button>' : wmJournalBar(pack ? 'dogs' : 'kit')) : wmProgressBar('patches') +
+  let s = (pack || kitv) ? (wmOn('C15') ? wmDogBackHTML() : wmJournalBar(pack ? 'dogs' : 'kit')) : wmProgressBar('patches') +
     (jour ? '<div class="wmhistory"><button class="linkbtn" data-act="patchview" data-v="cork">' + ti('arrow-left') + 'Back to patches</button></div>' : '');
   if (shop){
     supWatch(); shopLoad();
@@ -51054,22 +51054,28 @@ function wmSummits(){
 function wmSumList(){
   const lists = enabled().filter(l => l.id !== 'own');
   if (!lists.length) return '<p class="empty">Choose the hill lists you want to follow.</p><button class="btn" data-act="open-lists">Choose hill lists</button>';
-  if (!lists.some(l => l.id === ui.wmSumList)) ui.wmSumList = lists[0].id;
-  const lid = ui.wmSumList, all = hillsIn(lid);
+  const allOn = wmOn('C56') && lists.length > 1;
+  if (wmOn('C56') && ui.wmSumList == null){ try{ ui.wmSumList = __wmLS.getItem('waymark.sumlist') || undefined; }catch(e){} }
+  if (!(allOn && ui.wmSumList === '__all') && !lists.some(l => l.id === ui.wmSumList)) ui.wmSumList = lists[0].id;
+  const lid = ui.wmSumList, isAll = lid === '__all';
+  const all = isAll ? wmAllListHills(lists) : hillsIn(lid);
+  const lidOf = h => isAll ? homeListFor(h) : lid;
   const done = all.filter(h => isBagged(h.k));
   const hi = done.slice().sort((a, b) => b.h - a.h)[0];
   const left = all.length - done.length;
   const view = ui.wmSumView || 'all';
   const q = norm(ui.wmSumQ || '');
   let s = wmCyAsk() + '<div class="wmchips" role="tablist" aria-label="Your lists"><button class="wmchip add" data-act="open-lists">' + ti('plus') + 'Lists</button>' +
+    (allOn ? (() => { const hs = wmAllListHills(lists), d = hs.filter(h => isBagged(h.k)).length;
+      return '<button class="wmchip' + (isAll ? ' on' : '') + '" role="tab" aria-selected="' + isAll + '" data-p2="sumlist" data-v="__all">All <small>' + d + '/' + hs.length + '</small></button>'; })() : '') +
     lists.map(l => { const hs = hillsIn(l.id), d = hs.filter(h => isBagged(h.k)).length;
       return '<button class="wmchip' + (l.id === lid ? ' on' : '') + '" role="tab" aria-selected="' + (l.id === lid) + '" data-p2="sumlist" data-v="' + esc(l.id) + '">' +
         esc(l.name) + ' <small>' + d + '/' + hs.length + '</small></button>'; }).join('') + '</div>';
   s += '<div class="wmsumstat"><div><p class="wmpct"><b>' + wmPct(done.length, all.length) + '%</b> marked' +
        (hi ? ' · highest ' + esc(hillName(hi)) : '') + '</p>' +
        '<p class="wmtogo">' + (left ? left.toLocaleString('en-GB') + ' to go!' : 'All done!') + '</p></div>' +
-       '<button class="wmghost sm" data-act="listinfo" data-v="' + esc(lid) + '">About</button></div>';
-  s += '<label class="wmsearch">' + ti('search') + '<input id="wmsumq" type="search" placeholder="Search a hill…" value="' + esc(ui.wmSumQ || '') + '" data-p2="sumq" aria-label="Search a hill on ' + esc(LIST_BY[lid].name) + '"></label>';
+       (isAll ? '<span class="wmsub small" style="text-align:right;white-space:nowrap">' + lists.length + ' lists together</span>' : '<button class="wmghost sm" data-act="listinfo" data-v="' + esc(lid) + '">About</button>') + '</div>';
+  s += '<label class="wmsearch">' + ti('search') + '<input id="wmsumq" type="search" placeholder="Search a hill…" value="' + esc(ui.wmSumQ || '') + '" data-p2="sumq" aria-label="Search a hill on ' + esc(isAll ? 'all your lists' : LIST_BY[lid].name) + '"></label>';
   s += '<div class="wmsumctl"><div class="wmseg3" role="group" aria-label="Show">' +
     [['climb', left, 'To climb'], ['done', done.length, 'Done'], ['all', all.length, 'All']].map(([k, n, t]) =>
       '<button aria-pressed="' + (view === k) + '" data-p2="sumshow" data-v="' + k + '"><b>' + n.toLocaleString('en-GB') + '</b>' + t + '</button>').join('') + '</div>' +
@@ -51081,28 +51087,29 @@ function wmSumList(){
   if (q){
     const hits = all.filter(h => norm(h.n).includes(q) || norm(h.cy).includes(q) || norm(wmCyExtra(h)).includes(q)).filter(keep).sort((a, b) => b.h - a.h);
     return s + '<h2 class="wmareah">' + hits.length + (hits.length === 1 ? ' hill' : ' hills') + ' found</h2>' +
-      '<div class="wmrows">' + (hits.length ? hits.slice(0, 80).map(h => wmRow(h, lid)).join('') : '<p class="wmempty">No hill on this list by that name.</p>') + '</div>';
+      '<div class="wmrows">' + (hits.length ? hits.slice(0, 80).map(h => wmRow(h, lidOf(h))).join('') : '<p class="wmempty">No hill on this list by that name.</p>') + '</div>';
   }
   if (grp !== 'area'){
     const hs = all.filter(keep).sort((a, b) => grp === 'height' ? b.h - a.h : hillName(a).localeCompare(hillName(b)));
-    return s + '<div class="wmrows">' + hs.slice(0, ui.wmSumMore || 120).map(h => wmRow(h, lid)).join('') + '</div>' +
+    return s + '<div class="wmrows">' + hs.slice(0, ui.wmSumMore || 120).map(h => wmRow(h, lidOf(h))).join('') + '</div>' +
       (hs.length > (ui.wmSumMore || 120) ? '<button class="wmghost wide" data-p2="summore">Show more</button>' : '');
   }
   /* area tiles */
   const by = new Map();
-  for (const h of all){ const g = regionOf(h, lid) || 'Elsewhere'; if (!by.has(g)) by.set(g, []); by.get(g).push(h); }
+  for (const h of all){ const g = regionOf(h, lidOf(h)) || 'Elsewhere'; if (!by.has(g)) by.set(g, []); by.get(g).push(h); }
   const areas = [...by.entries()].map(([g, hs]) => ({g, hs, d: hs.filter(h => isBagged(h.k)).length}))
     .sort((a, b) => b.d - a.d || b.hs.length - a.hs.length || a.g.localeCompare(b.g));
   if (!areas.some(a => a.g === ui.wmSumArea)) ui.wmSumArea = areas[0].g;
   const cur = areas.find(a => a.g === ui.wmSumArea);
   s += '<div class="wmtiles" role="tablist" aria-label="Areas">' + areas.map(a => {
-    const bk = lid === 'wainwright' ? (BOOK_VAR[a.g] || '') : '';
+    const bk = (isAll ? lidOf(a.hs[0]) : lid) === 'wainwright' ? (BOOK_VAR[a.g] || '') : '';
     const togo = a.hs.length - a.d;
     return '<button class="wmtile' + (a.g === cur.g ? ' on' : '') + '" role="tab" aria-selected="' + (a.g === cur.g) + '" data-p2="sumarea" data-v="' + esc(a.g) + '"' +
       (bk ? ' style="--bkc:var(' + bk + ')"' : '') + '><span class="wmtn" data-fit>' + esc(wmAreaName(a.g).replace(/^The /, '')) + '</span>' +
       '<span class="wmtc"><b>' + a.d + '</b> of ' + a.hs.length + '</span><span class="wmbar"><i style="width:' + wmPct(a.d, a.hs.length) + '%"></i></span>' +
-      '<span class="wmtg">' + (togo ? togo + ' to go' : 'done!') + '</span></button>'; }).join('') + '</div>';
-  const bk = lid === 'wainwright' ? (BOOK_VAR[cur.g] || '') : '';
+      '<span class="wmtg">' + (togo ? togo + ' to go' : 'done!') + '</span></button>'; }).join('') + '</div>' +
+    (wmOn('C56') && areas.length > 2 ? '<button class="wmswipe" data-p2="swipe" aria-label="Scroll the areas">' + areas.length + ' areas · swipe ' + ti('chevron-right') + '</button>' : '');
+  const bk = (isAll ? lidOf(cur.hs[0]) : lid) === 'wainwright' ? (BOOK_VAR[cur.g] || '') : '';
   const sortH = (ui.wmSumSort || 'height') === 'height';
   s += '<div class="wmareahd"' + (bk ? ' style="--bkc:var(' + bk + ')"' : '') + '><h2 class="wmareah"><i class="wmdot"></i>' + esc(wmAreaName(cur.g)) + '</h2>' +
     '<button class="wmlink" data-p2="sumsort">' + cur.d + ' of ' + cur.hs.length + ' · ' + (sortH ? 'Height' : 'A to Z') + ti('chevron-down') + '</button></div>';
@@ -51112,11 +51119,17 @@ function wmSumList(){
   let rows = '';
   if (view !== 'climb'){
     const show = open || view === 'done' ? marked : marked.slice(0, 5);
-    rows += show.map(h => wmRow(h, lid)).join('');
+    rows += show.map(h => wmRow(h, lidOf(h))).join('');
     if (marked.length > show.length) rows += '<button class="wmmore" data-p2="sumfold" data-v="' + esc(cur.g) + '">' + (marked.length - show.length) + ' more marked' + ti('chevron-down') + '</button>';
   }
-  if (view !== 'done') rows += climb.map(h => wmRow(h, lid)).join('');
+  if (view !== 'done') rows += climb.map(h => wmRow(h, lidOf(h))).join('');
   return s + '<div class="wmrows"' + (bk ? ' style="--bkc:var(' + bk + ')"' : '') + '>' + (rows || '<p class="wmempty">' + (view === 'done' ? 'None marked here yet.' : 'All marked here.') + '</p>') + '</div>';
+}
+/* every hill on your lists, each once (C56) */
+function wmAllListHills(lists){
+  const seen = new Set(), out = [];
+  for (const l of lists) for (const h of hillsIn(l.id)) if (!seen.has(h.k)){ seen.add(h.k); out.push(h); }
+  return out;
 }
 function wmRow(h, lid){
   const on = isBagged(h.k), r = rec(h.k);
@@ -51413,9 +51426,10 @@ document.addEventListener('click', async e => {
   const a = b.dataset.p2, v = b.dataset.v || '', k = b.dataset.k || '';
   if (a === 'sumq' || a === 'sumgroup' || a === 'cardsort') return;
   if (a === 'sumview'){ ui.wmSum = v; wmSMPick = null; render(); return; }
-  if (a === 'sumlist'){ ui.wmSumList = v; ui.wmSumArea = null; ui.wmSumQ = ''; render(); return; }
+  if (a === 'sumlist'){ ui.wmSumList = v; ui.wmSumArea = null; ui.wmSumQ = ''; if (wmOn('C56')){ try{ __wmLS.setItem('waymark.sumlist', v); }catch(e){} } render(); return; }
   if (a === 'sumshow'){ ui.wmSumView = v; render(); return; }
   if (a === 'sumarea'){ ui.wmSumArea = v; render(); return; }
+  if (a === 'swipe'){ const r = document.querySelector('.wmtiles'); if (r){ const t = r.querySelector('.wmtile'); r.scrollBy({left: t ? t.offsetWidth + 8 : 160, behavior: 'smooth'}); } return; }
   if (a === 'sumfold'){ ui.wmSumFold = ui.wmSumFold === v ? null : v; render(); return; }
   if (a === 'sumsort'){ ui.wmSumSort = (ui.wmSumSort || 'height') === 'height' ? 'az' : 'height'; render(); return; }
   if (a === 'summore'){ ui.wmSumMore = (ui.wmSumMore || 120) + 120; render(); return; }
@@ -51578,6 +51592,17 @@ wmAfter.push(() => {
   const l = on.offsetLeft - row.offsetLeft, r = l + on.offsetWidth;
   if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - 8);
 });
+/* C56: the areas row shows there is more, and stops saying so at the end */
+function wmTilesMore(){
+  for (const row of document.querySelectorAll('#main .wmtiles, #main .wmchips')){
+    const more = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+    row.classList.toggle('more', more);
+    if (row.classList.contains('wmtiles')){ const sw = document.querySelector('.wmswipe'); if (sw) sw.classList.toggle('end', !more); }
+  }
+}
+wmAfter.push(() => { if (!wmOn('C56')) return;
+  for (const row of document.querySelectorAll('#main .wmtiles, #main .wmchips')) if (!row.dataset.wmm){ row.dataset.wmm = 1; row.addEventListener('scroll', wmTilesMore, {passive: true}); }
+  wmTilesMore(); });
 
 /* ===== THE BIG UPDATE, PHASE 3: MARKING =====
    C10 the Mark sheet says which day out a hill joins (can be turned off) ·
@@ -52059,7 +52084,8 @@ function wmAddOpen(){
     wmMenuRow('search', 'Mark a hill', 'Search, or I am on a hill', 'data-p4="addmark"') +
     wmMenuRow('list-check', 'From a list', 'Tick the ones you have done', 'data-p4="addlist"') +
     '<label class="wmmrow"><span class="wmmic">' + ti('photo') + '</span><span><b>From photos</b><small>Finds summits in them</small></span><input type="file" accept="image/*" multiple data-act="impfiles" class="filein"></label>' +
-    (strava ? wmMenuRow('route', 'From Strava', 'Your saved walks', 'data-p4="addstrava"') + '<div class="wmstrava">' + (typeof stravaPowered === 'function' ? stravaPowered() : '') + '</div>' : '') +
+    (strava ? wmMenuRow('route', 'From Strava', 'Your saved walks', 'data-p4="addstrava"') + '<div class="wmstrava">' + (typeof stravaPowered === 'function' ? stravaPowered() : '') + '</div>'
+      : wmOn('C14') ? wmMenuRow('route', 'From Strava', window.__wmTest ? 'Not in the test copy. On the live app this brings in your saved walks' : 'Strava is not set up right now', 'data-p4="addstravaoff"') : '') +
     '</div><p class="wmeyebrow dark">Make something</p><div class="wmaddmake"><button class="wmghost" data-p4="addnote">' + ti('pencil') + 'Write a note</button>' +
     '<button class="wmghost" data-p4="addcard">' + ti('camera') + 'Summit card</button></div>');
 }
@@ -52097,17 +52123,26 @@ function wmWhereName(where){
   const day = d && diaryDays().find(x => x.date === d);
   return day ? wmDayTitle(day) : 'your journal';
 }
+var wmEdNO0 = edNoOverlay;
+edNoOverlay = function(){ return !!(cam && cam.wmDog && !cam.clip) || wmEdNO0.apply(this, arguments); };
 async function wmEditFirst(where, file){
   wmEF = {where, file};
+  /* a dog photo keeps its own shape and gets no WayMark stamp (C59) */
+  const dog = where.dog && wmOn('C59');
+  let fitH = 0;
+  if (dog){ try{ const bm = await createImageBitmap(file, {imageOrientation: 'from-image'}); fitH = Math.round(CAM_W * Math.min(2, Math.max(0.5, bm.height / bm.width))); if (bm.close) bm.close(); }catch(e){} }
   window.wmNoCam = true; camOpen(); window.wmNoCam = false;
+  if (dog && cam){ cam.wmDog = true; document.documentElement.classList.add('wmefdog');
+    if (fitH){ CAM_FORMATS.wmfit = {h: fitH, t: 0, b: 0, label: 'Photo'}; camSetFormat('wmfit'); try{ camSizeView(); }catch(e){} } }
   await camPick(file);
   const hk = where.k || ((diaryDays().find(x => x.date === (where.d || '')) || {hills: []}).hills[0] || {}).k;
   if (cam && hk && BY_KEY[hk] && cam.photoNoPlace) edSetHill(BY_KEY[hk]);
+  else if (cam){ try{ camPaint(); }catch(e){} }  /* a photo with no hill (dog, kit, profile) was left undrawn */
   wmEFChrome();
 }
 function wmEFChrome(){
   let el = document.getElementById('wmef');
-  if (!wmEF){ if (el) el.remove(); document.documentElement.classList.remove('wmefon'); return; }
+  if (!wmEF){ if (el) el.remove(); document.documentElement.classList.remove('wmefon', 'wmefdog'); return; }
   if (!el){ el = document.createElement('div'); el.id = 'wmef'; document.body.appendChild(el); }
   const n = wmWhereName(wmEF.where);
   el.innerHTML = '<span class="wmefchip">Adding to ' + esc(n) + '</span><div class="wmefbot"><button class="wmefskip" data-p4="efskip">Skip, add as it is</button>' +
@@ -52192,6 +52227,7 @@ document.addEventListener('click', async e => {
   if (a === 'dayshare'){ const d = diaryDays().find(x => x.date === wmDayD); if (d){ if (typeof wmShareDay === 'function' && wmOn('C19')) wmShareDay(d.date); else openShareDay(d.hills, d.date); } return; }
   if (a === 'addmark'){ wmSheetClose(); wmClose(); tab = 'd'; render(); setTimeout(() => { const i = document.querySelector('#main .markbar input, #main input[type=search]'); if (i) i.focus(); }, 80); return; }
   if (a === 'addlist'){ wmSheetClose(); wmClose(); tab = 'a'; ui.patchView = 'lists'; ui.wmSum = 'list'; ui.wmSumView = 'climb'; render(); window.scrollTo({top: 0}); return; }
+  if (a === 'addstravaoff'){ toast(window.__wmTest ? 'Strava is switched off in the test copy. It works on the live app.' : 'Strava is not set up right now.'); return; }
   if (a === 'addstrava'){ wmSheetClose(); const t = document.createElement('button'); t.dataset.act = stravaOn() ? 'stopen' : 'stconnect'; t.hidden = true; document.body.appendChild(t); t.click(); t.remove(); return; }
   if (a === 'addnote'){ wmSheetClose(); wmClose(); tab = 'j'; ui.wmJournal = 'days'; ui.wmJv = 'old'; ui.diaryForm = true; render(); window.scrollTo({top: 0}); return; }
   if (a === 'addcard'){ wmSheetClose(); window.wmNoCam = true; camOpen(); window.wmNoCam = false; edChooseOpen('journal'); return; }
@@ -52548,18 +52584,7 @@ function wmHome(){
       '<div class="wmbar2"><button class="btn light" data-p4="addlist">From a list</button><label class="wmghost light">From photos<input type="file" accept="image/*" multiple data-act="impfiles" class="filein"></label></div></div>' + renderHills();
   }
   const pref = wmHomePref(), style = wmOn('C35') ? (pref.style || 'figures') : 'figures';
-  const ph = pref.photo ? {id: pref.photo, up: 0} : latestPhoto();
-  const yr = new Date().getFullYear(), days = diaryDays().length, reg = summitStats().regions;
-  const last = recentlyMarked(1)[0];
-  const big = style === 'last' && last ? hillName(last.h) : n.toLocaleString('en-GB') + (n === 1 ? ' hill' : ' hills') + ' marked';
-  const figs = '<span class="wmhfig"><b>' + hillsThisYear() + '</b>in ' + yr + '</span><span class="wmhfig"><b>' + days + '</b>days out</span><span class="wmhfig"><b>' + reg + '</b>regions</span>';
-  s += '<div class="wmhero2 st-' + style + (ph ? '' : ' nophoto') + '">' + (ph ? '<img data-pid="' + esc(ph.id) + '" data-up="' + (ph.up ? 1 : 0) + '" alt="" style="object-position:50% ' + (ph.fy == null ? 50 : ph.fy) + '%">' : '') +
-    '<button class="wmhcover" data-p6="sumgo" aria-label="See all ' + n + ' summits you have marked"></button>' +
-    '<p class="wmheye">' + (style === 'last' ? 'Your last summit' : 'Your summits') + '</p>' +
-    (wmOn('C35') ? '<button class="wmhadj" data-p6="adjust">Adjust</button>' : '') +
-    (style === 'chip' ? '<span class="wmhchip">' + n + ' marked</span>' : '<h1 class="wmhbig' + (style === 'hand' ? ' hand' : '') + '">' + esc(big) + '</h1>') +
-    (style === 'band' ? '' : '<div class="wmhfigs">' + figs + ti('chevron-right') + '</div>') + '</div>' +
-    (style === 'band' ? '<div class="wmhband">' + figs + '</div>' : '');
+  s += wmHeroHTML(style, wmHeroPhoto(), false);
   const walk = homeNextWalk();
   if (walk) s += homeWalkHTML(walk);
   else { const nr = nextRoute(); if (nr && nr.name){ const hs = (nr.hills || []).map(k => BY_KEY[k]).filter(Boolean);
@@ -52612,14 +52637,79 @@ function wmWorkChooser(){
     opts.map(o => '<label class="wmmrow"><span><b>' + esc(o.t) + '</b><small>' + esc(o.s) + '</small></span><input type="checkbox" class="wmwochk" value="' + esc(o.k) + '"' + (sel.has(o.k) ? ' checked' : '') + '></label>').join('') +
     '</div><button class="btn wide" data-p6="wosave">Save</button>');
 }
+/* the photo on the summit card: the one you chose, or the latest; where it sits up or down is kept per photo */
+function wmPhotoRec(id){
+  for (const r of Object.values(state.bagged || {})) for (const p of (r.photos || [])) if (p && p.id === id) return p;
+  for (const e of liveDiary()) for (const p of (e.photos || [])) if (p && p.id === id) return p;
+  return null;
+}
+function wmHeroPhoto(){
+  const pref = wmHomePref();
+  let ph = null;
+  if (pref.photo){ const r = wmPhotoRec(pref.photo); ph = {id: pref.photo, up: r && r.up ? 1 : 0, fy: r && r.fy != null ? r.fy : 50}; }
+  else ph = latestPhoto();
+  if (ph && pref.fy && pref.fy[ph.id] != null) ph = {...ph, fy: pref.fy[ph.id]};
+  return ph;
+}
+function wmHeroHTML(style, ph, mini){
+  const n = logCount(), yr = new Date().getFullYear(), days = diaryDays().length, reg = summitStats().regions;
+  const last = recentlyMarked(1)[0];
+  const big = style === 'last' && last ? hillName(last.h) : n.toLocaleString('en-GB') + (n === 1 ? ' hill' : ' hills') + ' marked';
+  const figs = '<span class="wmhfig"><b>' + hillsThisYear() + '</b>in ' + yr + '</span><span class="wmhfig"><b>' + days + '</b>days out</span><span class="wmhfig"><b>' + reg + '</b>regions</span>';
+  const adj = !mini && ui.wmHeroAdj;
+  return '<div class="wmhero2 st-' + style + (ph ? '' : ' nophoto') + (adj ? ' adjusting' : '') + '">' + (ph ? '<img data-pid="' + esc(ph.id) + '" data-up="' + (ph.up ? 1 : 0) + '" alt="" draggable="false" style="object-position:50% ' + (ph.fy == null ? 50 : ph.fy) + '%">' : '') +
+    (mini ? '' : adj ? '' : '<button class="wmhcover" data-p6="sumgo" aria-label="See all ' + n + ' summits you have marked"></button>') +
+    '<p class="wmheye">' + (style === 'last' ? 'Your last summit' : 'Your summits') + '</p>' +
+    (mini ? '' : adj ? '<span class="wmhadjhint">' + ti('arrows-vertical') + 'Drag the photo up or down</span><button class="wmhadj on" data-p6="adjdone">Done</button>'
+      : wmOn('C35') ? '<button class="wmhadj" data-p6="adjust">Adjust</button>' : '') +
+    (style === 'chip' ? '<span class="wmhchip">' + n + ' marked</span>' : '<h1 class="wmhbig' + (style === 'hand' ? ' hand' : '') + '">' + esc(big) + '</h1>') +
+    (style === 'band' ? '' : '<div class="wmhfigs">' + figs + ti('chevron-right') + '</div>') + '</div>' +
+    (style === 'band' ? '<div class="wmhband">' + figs + '</div>' : '');
+}
+/* Adjust your summit card (board screen 41): style tiles drawn as the real card, the photo row, Done */
 function wmAdjust(){
-  const pref = wmHomePref(), st = pref.style || 'figures';
+  const pref = wmHomePref(), st = pref.style || 'figures', ph = wmHeroPhoto(), latest = latestPhoto();
   const S = [['figures', 'Your figures'], ['last', 'Last summit'], ['band', 'Band under'], ['hand', 'Handwritten'], ['chip', 'Just a chip']];
-  const shots = []; for (const [k, r] of Object.entries(state.bagged)) if (isBagged(k)) for (const p of (r.photos || [])) shots.push(p);
-  wmSheet('<h2 class="wmp1sh">Your summit card</h2><p class="wmsub">How Home shows your total.</p><div class="wmdaychips">' + S.map(([v, t]) => '<button class="wmchip sm' + (st === v ? ' on' : '') + '" data-p6="hstyle" data-v="' + v + '" aria-pressed="' + (st === v) + '">' + t + '</button>').join('') + '</div>' +
-    (shots.length ? '<p class="wmeyebrow dark">The photo</p><div class="wmsdcards">' + '<button class="' + (!pref.photo ? 'on' : '') + '" data-p6="hphoto" data-v=""><span class="wmlatest">Latest</span></button>' +
-      shots.slice(-11).reverse().map(p => '<button class="' + (pref.photo === p.id ? 'on' : '') + '" data-p6="hphoto" data-v="' + esc(p.id) + '"><img data-pid="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '" alt=""></button>').join('') + '</div>' : ''));
+  const seen = new Set(), shots = [];
+  const add = p => { if (p && p.id && !seen.has(p.id)){ seen.add(p.id); shots.push(p); } };
+  if (latest) add(latest);
+  const all = [];
+  for (const [k, r] of Object.entries(state.bagged)) if (isBagged(k)) for (const p of (r.photos || [])) all.push({p, d: r.date || ''});
+  for (const e of liveDiary()) for (const p of (e.photos || [])) all.push({p, d: e.date || ''});
+  all.sort((a, b) => String(b.d).localeCompare(String(a.d))).forEach(x => add(x.p));
+  if (pref.photo && !seen.has(pref.photo)) shots.splice(1, 0, {id: pref.photo, up: 0});
+  const cur = ph ? ph.id : '';
+  wmSheet('<div class="wmadjh"><h2 class="wmp1sh">Your summit card</h2></div>' +
+    '<p class="wmeyebrow dark">Style</p><div class="wmadjst">' + S.map(([v, t]) => '<button data-p6="hstyle" data-v="' + v + '" aria-pressed="' + (st === v) + '"><span class="wmadjmini"><span class="wmadjin">' + wmHeroHTML(v, ph, true) + '</span></span><b>' + t + '</b></button>').join('') + '</div>' +
+    '<p class="wmeyebrow dark">Photo</p><div class="wmadjph">' + shots.slice(0, 12).map(p => '<button data-p6="hphoto" data-v="' + esc(latest && p.id === latest.id ? '' : p.id) + '" aria-pressed="' + (p.id === cur) + '"><img data-pid="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '" alt=""></button>').join('') +
+      '<label class="wmadjadd" aria-label="Choose a photo from your phone">' + ti('plus') + '<input type="file" accept="image/*" data-p6="hphotofile" class="filein"></label></div>' +
+    '<p class="wmsub small">' + (pref.photo ? 'A photo you chose.' : 'From your last walk.') + ' After Done, drag the photo on Home to move it up or down.</p>' +
+    '<button class="btn wide wmadjdone" data-p6="adjok">Done</button>');
   hydratePhotos();
+  requestAnimationFrame(wmAdjScale);
+}
+function wmAdjScale(){ for (const m of document.querySelectorAll('.wmadjmini')){ const i = m.firstElementChild; if (i) i.style.transform = 'scale(' + (m.clientWidth / 358) + ')'; } }
+function wmHeroDrag(){
+  const box = document.querySelector('.wmhero2.adjusting'), img = box && box.querySelector('img');
+  if (!img || img.dataset.armed) return;
+  img.dataset.armed = '1'; img.style.touchAction = 'none';
+  let y0 = 0, f0 = 50, on = false;
+  const fyNow = () => { const m = /50% ([\d.]+)%/.exec(img.style.objectPosition || ''); return m ? +m[1] : 50; };
+  img.onpointerdown = e => { on = true; y0 = e.clientY; f0 = fyNow(); try{ img.setPointerCapture(e.pointerId); }catch(err){} e.preventDefault(); };
+  img.onpointermove = e => { if (!on) return;
+    const b = img.getBoundingClientRect(), nat = b.width * (img.naturalHeight / Math.max(1, img.naturalWidth)), hid = Math.max(1, nat - b.height);
+    img.style.objectPosition = '50% ' + Math.max(0, Math.min(100, f0 - (e.clientY - y0) / hid * 100)) + '%'; };
+  img.onpointerup = img.onpointercancel = () => { if (!on) return; on = false;
+    const p = wmHomePref(); p.fy = p.fy || {}; p.fy[img.dataset.pid] = Math.round(fyNow()); try{ __wmLS.setItem(WM_HOMECARD, JSON.stringify(p)); }catch(err){} };
+}
+wmAfter.push(wmHeroDrag);
+async function wmHeroFile(f){
+  try{
+    const blob = typeof shrink === 'function' ? await shrink(f) : f;
+    const id = 'home' + uid(); await putBlob(id, blob);
+    const p = wmHomePref(); p.photo = id; try{ __wmLS.setItem(WM_HOMECARD, JSON.stringify(p)); }catch(err){}
+    wmAdjust(); render();
+  }catch(e){ toast('Could not use that photo.'); }
 }
 
 /* ---- C15 / C24 / C48: You, and Settings from You ---- */
@@ -52729,6 +52819,8 @@ document.addEventListener('click', async e => {
   if (a === 'adjust'){ wmAdjust(); return; }
   if (a === 'sumgo'){ tab = 'a'; ui.patchView = 'lists'; ui.wmSum = 'list'; render(); window.scrollTo({top: 0}); return; }
   if (a === 'hstyle'){ const p = wmHomePref(); p.style = v; try{ __wmLS.setItem(WM_HOMECARD, JSON.stringify(p)); }catch(err){} wmAdjust(); render(); return; }
+  if (a === 'adjok'){ wmSheetClose(); ui.wmHeroAdj = true; render(); return; }
+  if (a === 'adjdone'){ ui.wmHeroAdj = false; render(); toast('Framing saved.'); return; }
   if (a === 'hphoto'){ const p = wmHomePref(); p.photo = v; try{ __wmLS.setItem(WM_HOMECARD, JSON.stringify(p)); }catch(err){} wmAdjust(); render(); return; }
   if (a === 'wochange'){ wmWorkChooser(); return; }
   if (a === 'wosave'){ const ks = [...document.querySelectorAll('.wmwochk:checked')].map(i => i.value).slice(0, 3);
@@ -52736,8 +52828,8 @@ document.addEventListener('click', async e => {
     const list = ks.map(k => { const p = k.split('|'); return p[0] === 'a' ? {kind: 'area', list: p[1], area: p.slice(2).join('|')} : {kind: 'patch', id: p[1]}; });
     try{ __wmLS.setItem(WM_WORKON, JSON.stringify(list)); }catch(err){} wmSheetClose(); render(); return; }
   if (a === 'woarea'){ tab = 'a'; ui.patchView = 'lists'; ui.wmSum = 'list'; ui.wmSumList = b.dataset.l; ui.wmSumArea = v; ui.wmSumGroup = 'area'; render(); window.scrollTo({top: 0}); return; }
-  if (a === 'dog'){ wmClose(); tab = 'a'; ui.patchView = 'dogs'; ui.dog = v; render(); window.scrollTo({top: 0}); return; }
-  if (a === 'kit'){ wmYouGo('kit'); return; }
+  if (a === 'dog'){ ui.wmDogFrom = wmPg === 'you' ? 'you' : tab === 'd' ? 'home' : tab === 'j' ? 'journal' : 'you'; wmClose(); tab = 'a'; ui.patchView = 'dogs'; ui.dog = v; render(); window.scrollTo({top: 0}); return; }
+  if (a === 'kit'){ ui.wmDogFrom = 'you'; wmYouGo('kit'); return; }
   if (a === 'youback'){ wmYouOpen(); return; }
   if (a === 'sync'){ try{ syncTap(); }catch(err){} return; }
   if (a === 'profile'){ wmClose(); tab = 'u'; ui.hikerTab = 'me'; friendOpen = null; singlePost = null; render(); window.scrollTo({top: 0}); return; }
@@ -52746,6 +52838,7 @@ document.addEventListener('click', async e => {
   if (a === 'cyset'){ if (v === 'later'){ try{ __wmLS.setItem(WM_CY_ASKED, '1'); }catch(err){} } else wmSetCyMode(v); render(); return; }
 });
 document.addEventListener('change', e => {
+  const hf = e.target.closest('[data-p6="hphotofile"]'); if (hf){ const f = hf.files && hf.files[0]; hf.value = ''; if (f) wmHeroFile(f); return; }
   const t = e.target.closest('[data-p6="dogsw"]'); if (!t) return;
   try{ __wmLS.setItem('waymark.dogpref', t.checked ? 'on' : 'off'); }catch(err){}
   toast(t.checked ? 'Dogs are back everywhere.' : 'Dogs are hidden. Nothing is deleted.');
@@ -52776,6 +52869,22 @@ document.addEventListener('click', e => {
 .wmhfigs{display:flex;align-items:flex-end;gap:18px;margin-top:auto;padding-top:40px;pointer-events:none}.wmhfigs>svg{margin-left:auto;width:20px;height:20px}
 .wmhfig{display:flex;flex-direction:column;font-size:12.5px;color:#F3E9D6}.wmhfig b{font:400 26px/1 var(--font-display);color:#fff}
 .wmhero2.st-band{min-height:180px;border-radius:18px 18px 0 0;margin-bottom:0}.wmhband{display:flex;gap:18px;padding:10px 16px;background:var(--pine);border-radius:0 0 18px 18px;margin-bottom:12px}.wmhband .wmhfig b{color:#fff}
+.wmadjst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.wmadjst>button{display:block;border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer;min-width:0}
+.wmadjst>button b{display:block;font:600 13.5px var(--font-ui);margin-top:5px}
+.wmadjmini{position:relative;display:block;aspect-ratio:358/210;border-radius:10px;overflow:hidden;outline:3px solid transparent;outline-offset:2px;pointer-events:none}
+.wmadjst>button[aria-pressed="true"] .wmadjmini{outline-color:var(--accent)}
+.wmadjin{position:absolute;left:0;top:0;width:358px;transform-origin:0 0}
+.wmadjin .wmhero2{margin:0;border-radius:18px}.wmadjin .wmhband{margin-top:-14px}
+.wmadjph{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.wmadjph>button,.wmadjadd{flex:0 0 92px;height:72px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--surface-2);cursor:pointer;outline:3px solid transparent;outline-offset:1px}
+.wmadjph>button[aria-pressed="true"]{outline-color:var(--accent)}
+.wmadjph img{width:100%;height:100%;object-fit:cover;display:block}
+.wmadjadd{display:grid;place-items:center;border:2px dashed var(--line);background:none;color:var(--accent)}
+.wmadjdone{margin-top:12px}
+.wmhero2.adjusting img{cursor:ns-resize}
+.wmhadjhint{position:relative;z-index:2;align-self:center;margin-top:auto;margin-bottom:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(10,25,22,.6);color:#fff;border-radius:16px;padding:6px 12px;font:600 13px var(--font-ui);pointer-events:none}
+.wmhadj.on,.wmact .wmhadj{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .wmhsec{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}.wmhsec h2{margin:0;font:700 12.5px var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .wmhsec .wmlink{color:var(--accent-text);text-transform:uppercase;font:700 12.5px var(--font-data);letter-spacing:.1em}
 .wmwos{padding:0 12px}.wmwo{--bkc:var(--accent);display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:none;border:0;border-bottom:1px solid var(--line-soft);color:var(--ink);text-align:left;cursor:pointer;padding:6px 0}
@@ -53327,7 +53436,7 @@ var wmSB0 = wmSectionBar;
 wmSectionBar = function(area, selected, items){
   if (!wmOn('C54') || (area !== 'Progress' && area !== 'Journal')) return wmSB0.apply(this, arguments);
   const lab = x => x[1] === 'Days' ? 'Journal' : x[1];
-  const right = area === 'Journal' && selected === 'days' && wmOn('C13') && ui.wmJv !== 'finish' ? '<button class="btn wmjadd" data-p4="add">' + ti('plus') + 'Add</button>' : '';
+  const right = area === 'Journal' && selected === 'days' && (wmOn('C13') || wmOn('C60')) ? '<button class="btn wmjadd" data-p4="add">' + ti('plus') + 'Add</button>' : '';
   return '<nav class="wmtabs" aria-label="' + area + '">' + items.map(x => '<button data-act="wmsection" data-area="' + area + '" data-v="' + x[0] + '" aria-current="' + (selected === x[0] ? 'page' : 'false') + '">' +
     (selected === x[0] ? 'Your ' : '') + lab(x) + (x[2] ? '<span class="wmunread">' + Math.min(99, x[2]) + '</span>' : '') + '</button>').join('') + right + '</nav>';
 };
@@ -53349,7 +53458,7 @@ function wmYouPaint5(){
   const kit = typeof kitMine === 'function' ? kitMine().filter(g => !g.off) : [];
   const top3 = kit.map(g => ({g, n: kitHills(g.id).length})).sort((a, b) => b.n - a.n).slice(0, 3);
   const tf = wmToFinish(), mem = wmMemoryDay();
-  let s = '<div class="wmp1top"><button class="wmp1back" data-p1="close">' + ti('arrow-left') + '<span>Back</span></button></div><div class="wmp1bd wmyou5">' +
+  let s = '<div class="wmp1top"><button class="wmp1back" data-p8="youclose">' + ti('arrow-left') + '<span>Back</span></button></div><div class="wmp1bd wmyou5">' +
     '<div class="wmyouh"><div><h1 class="wmh1">You</h1><p class="wmsub">Only you see this page</p></div><button class="wmyoupro" data-p6="profile"><span class="wmyouav">' + (myAvatar() ? '<img src="' + esc(myAvatar()) + '" alt="">' : esc(nameInitial(myName ? myName() : 'You'))) + '</span>Your profile ›</button></div>';
   if (mem){ const d = mem.d, ph = d.photos[0], c = d.hills[0] ? wmAscUpTo(d.hills[0].k, d.date) : 0;
     s += wmJh(mem.why === 'On this day' ? 'On This Day' : 'From Your Journal') + '<button class="wmyoumem' + (ph ? '' : ' nophoto') + '" data-p8="memopen" data-v="' + esc(d.date) + '" data-part="' + (d.part || 1) + '">' +
@@ -53367,22 +53476,424 @@ function wmYouPaint5(){
   else s += '<button class="wmyourow box" data-p6="kit"><span><b>Add your kit</b><small>Boots, packs and lists. Every hill you mark counts for them</small></span>' + ti('chevron-right') + '</button>';
   s += '<div class="wmyoulog"><button data-p6="sync"><span class="ic">' + ti('shield-check') + '</span><span><b id="wmyousync">' + esc((document.getElementById('syncBtn') || {}).title || 'Your log') + '</b><small>Tap to check</small></span></button>' +
     '<button data-p6="settings"><span><b>Settings</b></span><small>Backup, who sees what, look</small>' + ti('chevron-right') + '</button></div></div>';
-  el.className = 'wmp1page'; el.setAttribute('aria-label', 'You'); el.innerHTML = s; el.hidden = false;
+  window.scrollTo(0, 0);
+  const hd = document.querySelector('header.top'), nv = document.getElementById('bnav');
+  const top = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom)) : 0;
+  const bot = nv && getComputedStyle(nv).display !== 'none' ? Math.max(0, Math.round(window.innerHeight - nv.getBoundingClientRect().top)) : 0;
+  document.documentElement.style.setProperty('--wmyoutop', top + 'px'); document.documentElement.style.setProperty('--wmyoubot', bot + 'px');
+  el.className = 'wmp1page wmyoupg'; el.setAttribute('aria-label', 'You'); el.innerHTML = s; el.hidden = false;
   document.documentElement.classList.add('wmp1lock');
   hydratePhotos();
 }
+/* where You was opened from, so Back goes there and never loops through Dogs or Kit */
+var wmYouFrom = null;
+var wmYO0 = wmYouOpen;
+wmYouOpen = function(){
+  const child = tab === 'a' && (ui.patchView === 'dogs' || ui.patchView === 'kit');
+  if (!child && wmPg !== 'you') wmYouFrom = {tab, pv: ui.patchView, wj: ui.wmJournal};
+  return wmYO0.apply(this, arguments);
+};
+function wmYouClose(){
+  wmClose();
+  const f = wmYouFrom || {tab: 'd'};
+  tab = f.tab; if (f.pv) ui.patchView = f.pv; if (f.wj) ui.wmJournal = f.wj;
+  wmYouFrom = null; render(); window.scrollTo({top: 0});
+}
+/* the WayMark header and the tabs stay usable over You: tapping them leaves You */
+document.addEventListener('click', e => {
+  if (wmPg !== 'you') return;
+  const b = e.target.closest('header.top button, header.top a, #bnav button, #snav button');
+  if (!b || b.id === 'menuBtn' || b.closest('#menuBtn')) return;
+  wmClose(); wmYouFrom = null;
+}, true);
 var wmYP0 = wmYouPaint;
 wmYouPaint = function(){ return wmOn('C15') ? wmYouPaint5() : wmYP0.apply(this, arguments); };
 
 /* ---- C55: every action is orange. Solid for the main action on a screen (Add, Mark, Share),
    orange outline or orange text for the rest. Things you choose between (tabs, List or Map, filters) stay green. ---- */
 if (wmOn('C55')) document.documentElement.classList.add('wmact');
+if (wmOn('C56')) document.documentElement.classList.add('wmc56');
+
+/* the back button on the dog and kit pages goes where you came from */
+function wmDogBackHTML(){
+  const f = ui.wmDogFrom || 'you';
+  if (f === 'home') return '<button class="hlback" data-p8="backto" data-v="d">' + ti('arrow-left') + 'Home</button>';
+  if (f === 'journal') return '<button class="hlback" data-p8="backto" data-v="j">' + ti('arrow-left') + 'Journal</button>';
+  return '<button class="hlback" data-p6="youback">' + ti('arrow-left') + 'You</button>';
+}
+
+/* the live Journal list stays; a day in it opens the new day page (C53) */
+document.addEventListener('click', e => {
+  if (!wmOn('C53')) return;
+  const b = e.target.closest('[data-act="jfold"]'); if (!b) return;
+  const d = b.dataset.d; if (!d || !diaryDays().some(x => x.date === d)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  wmOpenDay(d);
+}, true);
+
+/* ---- C57: Your Patches as board screen 11, with no second row of menus ----
+   Your board (the newest 8, N of M, shuffle, newest line) · one row of counts that jump to each group ·
+   Within reach · See the whole journey · All patches, by group, earned first, with more to earn. */
+function wmPatchDate(p){ try{ const e = earnedOn(p); return e && e.date ? e.date : ''; }catch(err){ return ''; } }
+function wmPatches11(){
+  const ps = patches(), got = ps.filter(p => p.got);
+  const newest = got.slice().sort((a, b) => wmPatchDate(b).localeCompare(wmPatchDate(a)));
+  const ord = Array.isArray(prof.porder) && prof.porder.length ? orderedPatches(got) : newest;
+  const top = ord.slice(0, 8), nw = newest[0];
+  const lab = p => String(p.label || '').replace(/&middot;/g, '·');
+  let s = '<section class="wmboard"><div class="wmboardh"><h2>Your board</h2><span>' + got.length + ' of ' + ps.length + '</span>' +
+    (got.length > 1 ? '<button class="wmboardsh" data-act="corkshuffle" aria-label="Shuffle the board">' + ti('arrows-shuffle') + '</button>' : '') + '</div>';
+  if (!got.length) s += '<p class="wmboardnew">Your first patch pins here. Mark a hill to start.</p>';
+  else s += '<div class="wmboardg">' + top.map(p => '<button data-act="openpatch" data-v="' + esc(p.id) + '" aria-label="' + esc(lab(p)) + '"><span class="patch got">' + patchDisc(patchLite(p)) + '</span></button>').join('') + '</div>' +
+    (nw ? '<p class="wmboardnew">newest: ' + esc(lab(nw)) + (wmPatchDate(nw) ? ', ' + esc(prettyDate(wmPatchDate(nw))) : '') + '</p>' : '');
+  s += '</section>';
+  s += '<div class="wmprow wmpjump" role="group" aria-label="Jump to a group">' + ['summit', 'challenge', 'milestone'].map(k => { const g = ps.filter(x => x.group === k);
+    return '<button class="wmchip" data-p8="pjump" data-v="' + k + '">' + GROUP_NAME[k] + ' <small>' + g.filter(x => x.got).length + '/' + g.length + '</small></button>'; }).join('') + '</div>';
+  const reach = ps.filter(p => !p.got && p.target && p.have > 0).sort((a, b) => (b.have / b.target) - (a.have / a.target)).slice(0, 2);
+  if (reach.length) s += wmJh('Within Reach') + '<div class="wmreach">' + reach.map(p => '<button data-act="openpatch" data-v="' + esc(p.id) + '"><span class="patch">' + patchDisc(patchLite(p), ' tiny') + '</span><span class="tx"><small>' + esc(({summit: 'Summit', challenge: 'Challenge', milestone: 'Milestone'})[p.group] || '') + '</small><b>' + esc(lab(p)) + '</b>' +
+    '<em>' + p.have + ' of ' + p.target + ' · ' + (p.target - p.have) + ' to go</em></span>' + ti('chevron-right') + '</button>').join('') + '</div>';
+  s += '<button class="wmlink wmjourney" data-act="patchview" data-v="journey">See the whole journey' + ti('chevron-right') + '</button>';
+  s += wmJh('All Patches · ' + got.length + ' of ' + ps.length);
+  ui.wmPMore = ui.wmPMore || {};
+  for (const k of ['summit', 'challenge', 'milestone']){
+    const g = ps.filter(x => x.group === k), on = g.filter(x => x.got), off = g.filter(x => !x.got);
+    const all = on.concat(off), open = ui.wmPMore[k], show = open ? all : all.slice(0, Math.max(18, Math.ceil(on.length / 6) * 6));
+    s += '<section class="wmpgrp" id="wmpg-' + k + '"><div class="wmpgrph"><b>' + GROUP_NAME[k] + '</b><span>' + on.length + ' of ' + g.length + '</span></div><div class="wmpgrid">' +
+      show.map(p => '<button data-act="openpatch" data-v="' + esc(p.id) + '" aria-label="' + esc(lab(p)) + (p.got ? '' : ', to earn') + '"><span class="patch' + (p.got ? ' got' : '') + '">' + patchDisc(p.got ? patchLite(p) : p, ' tiny') + '</span></button>').join('') + '</div>' +
+      (all.length > show.length ? '<button class="wmlink" data-p8="pmore" data-v="' + k + '">' + ti('plus') + (all.length - show.length) + ' more to earn' + ti('chevron-right') + '</button>' : '') + '</section>';
+  }
+  return s;
+}
+var wmRPP0 = renderPatchesPage;
+renderPatchesPage = function(){
+  if (wmOn('C57') && !ui.patch && (ui.patchView === 'cork' || ui.patchView === 'collection' || ui.patchView === 'patches')) return wmProgressBar('patches') + wmPatches11();
+  return wmRPP0.apply(this, arguments);
+};
+
+/* ---- C58: On a hill, when it cannot help, says so in plain words ----
+   A: no summit near you (names the nearest on your lists, how far and which way)
+   B: location turned off (the steps to turn it on) · C: no fix in time */
+var wmLastFix = null;
+var wmGF0 = getFix;
+getFix = async function(){ const f = await wmGF0.apply(this, arguments); wmLastFix = f; return f; };
+function wmCompass(la1, lo1, la2, lo2){
+  const r = Math.PI / 180, y = Math.sin((lo2 - lo1) * r) * Math.cos(la2 * r), x = Math.cos(la1 * r) * Math.sin(la2 * r) - Math.sin(la1 * r) * Math.cos(la2 * r) * Math.cos((lo2 - lo1) * r);
+  const b = (Math.atan2(y, x) / r + 360) % 360;
+  return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(b / 45) % 8];
+}
+function wmHereCard(icon, title, body, extra, btns){
+  return '<div class="herebox wmhere"><button class="wmherex" data-act="hereclose" aria-label="Close">' + ti('x') + '</button>' +
+    '<div class="wmhereh"><span class="wmhereic">' + ti(icon, 'width="22" height="22"') + '</span><div><b>' + title + '</b><p>' + body + '</p></div></div>' + (extra || '') +
+    '<div class="wmhereb">' + btns.map(([l, attrs, solid]) => '<button class="' + (solid ? 'btn' : 'wmghost') + '" ' + attrs + '>' + l + '</button>').join('') + '</div></div>';
+}
+var wmHRH0 = hereResultsHTML;
+hereResultsHTML = function(){
+  const st = ui.here;
+  if (!wmOn('C58') || !st || st.busy || !(st.err || st.none)) { const r = wmHRH0.apply(this, arguments); return wmOn('C58') ? r.replace(/Fix good to (\d+) m\./, 'Your phone found you to within $1 m.').replace(/ \u2014 /g, '. ').replace(/ — /g, '. ') : r; }
+  const search = ['Search a hill', 'data-p8="herefind"', !st.err], again = ['Try again', 'data-act="here"', !!st.err];
+  if (st.err){
+    if (/blocked/i.test(st.err)) return wmHereCard('current-location', 'WayMark can’t see where you are', 'Location is turned off for WayMark on this phone. Turn it on once and On a hill works every time.',
+      '<ol class="wmheresteps"><li>Open the <b>Settings</b> app</li><li>Tap <b>Privacy &amp; Security</b>, then <b>Location Services</b></li><li>Make sure it is on, then find <b>Safari Websites</b></li><li>Choose <b>While Using the App</b></li></ol><p class="wmherenote">On Android: Settings, Location, then allow it for your browser.</p>',
+      [['Try again', 'data-act="here"', true], ['Search instead', 'data-p8="herefind"', false]]);
+    if (/in time/i.test(st.err)) return wmHereCard('clock', 'Couldn’t find you in time', 'Your phone took too long to work out where you are. Out in the open, away from cliffs and trees, it is quicker.', '', [again, ['Search a hill', 'data-p8="herefind"', false]]);
+    return wmHereCard('current-location', 'Location isn’t working right now', 'Your phone did not give a location this time. Try again in a moment, or search for the hill.', '', [again, ['Search a hill', 'data-p8="herefind"', false]]);
+  }
+  /* none near: the nearest summit on your lists */
+  let best = null;
+  const f = wmLastFix;
+  if (f) for (const h of HILLS){ if (!isFinite(h.a) || !(h.l || []).some(x => onList(x))) continue; const d = metresBetween(f.lat, f.lon, h.a, h.o); if (!best || d < best.d) best = {h, d}; }
+  const dist = best ? (unitsPref() === 'm' ? (best.d / 1000).toFixed(1) + ' km' : (best.d / 1609.344).toFixed(1) + ' miles') : '';
+  const acc = st.acc ? ' Your phone found you to within ' + st.acc + ' m' + (st.acc <= 50 ? ', so this is right.' : '.') : '';
+  return wmHereCard('mountain', 'No summit near you', best ? 'The nearest on your lists is <b>' + esc(hillName(best.h)) + '</b>, ' + dist + ' ' + wmCompass(f.lat, f.lon, best.h.a, best.h.o) + '.' + acc : 'No summit within a mile of you.' + acc,
+    best ? '<button class="wmherert" data-p8="hereroutes" data-v="' + esc(best.h.k) + '">' + ti('route') + '<span>Routes up ' + esc(hillName(best.h)) + '</span>' + ti('chevron-right') + '</button>' : '',
+    [['Search a hill', 'data-p8="herefind"', true], ['Try again', 'data-act="here"', false]]);
+};
+
+/* ---- C59: dog photos. Keep the whole original so you can reframe any time; see it in place;
+   pick from her photos; light and warmth; Edit photo opens the WayMark photo editor. ---- */
+if (typeof TI === 'object'){ const add = (k, v) => { if (!TI[k]) TI[k] = v; };
+  add('zoom-in', '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M7 10l6 0"/><path d="M10 7l0 6"/><path d="M21 21l-6 -6"/>');
+  add('zoom-out', '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M7 10l6 0"/><path d="M21 21l-6 -6"/>');
+  add('rotate', '<path d="M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5"/>');
+  add('temperature', '<path d="M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5"/><path d="M10 9l4 0"/>');
+  add('adjustments', '<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/>');
+  add('crop', '<path d="M8 5v10a1 1 0 0 0 1 1h10"/><path d="M5 8h10a1 1 0 0 1 1 1v10"/>'); }
+function wmDogPhotosHTML(d){
+  const her = d.sex === 'm' ? 'his' : d.sex === 'f' ? 'her' : 'their';
+  const cov = d.cov && d.cov.id, face = dogHasFace(d);
+  const pen = '<span class="wmdppen" aria-hidden="true">' + ti('pencil', 'width="16" height="16"') + '</span>';
+  return '<div class="wmdp"><p class="wmeyebrow dark">' + (her === 'their' ? 'Their' : her === 'her' ? 'Her' : 'His') + ' photos</p>' +
+    '<div class="wmdpprev">' + (cov ? '<button class="wmdptap cov" data-p8="dpframe" data-v="cover" aria-label="Change ' + her + ' cover">' + dogCoverHTML(d, 'wmdpcov') + pen + '</button>'
+      : '<button class="wmdpcov none" data-p8="dppick" data-v="cover">' + ti('photo') + '<small>Add a cover photo</small></button>') +
+    '<button class="wmdptap wmdpface" data-p8="' + (face ? 'dpframe' : 'dppick') + '" data-v="face" aria-label="Change ' + her + ' face">' + dogFaceHTML(d, '') + pen + '</button></div>' +
+    '<p class="wmdpcap"><b>Tap ' + her + ' cover or ' + her + ' face to change it</b><br>As it shows on ' + her + ' page</p></div>';
+}
+var wmPDE0 = paintDogEdit;
+paintDogEdit = function(){
+  const r = wmPDE0.apply(this, arguments);
+  if (!wmOn('C59')) return r;
+  const d = ui.dogDraft; if (!d) return r;
+  const form = document.querySelector('.dogform'); if (!form) return r;
+  const av = form.querySelector('.dogeditav'), cp = form.querySelector('.dogcoverpick');
+  const lab = cp && cp.previousElementSibling && cp.previousElementSibling.tagName === 'LABEL' ? cp.previousElementSibling : null;
+  const box = document.createElement('div'); box.innerHTML = wmDogPhotosHTML(d);
+  form.insertBefore(box.firstChild, form.firstChild);
+  [av, lab, cp].forEach(x => x && x.remove());
+  hydratePhotos();
+  return r;
+};
+/* the original photo of the cover or face, as a src for the framer */
+async function wmDogSrc(kind){
+  const d = ui.dogDraft; if (!d) return '';
+  const o = kind === 'cover' ? (d.covSrc || d.cov) : (d.avSrc || d.avp);
+  if (o && o.id) return await photoSrc({id: o.id, up: o.up ? 1 : 0});
+  if (kind === 'face' && typeof d.av === 'string') return d.av;
+  return '';
+}
+/* the framer, as drawn: full screen, the whole photo with the frame over it, light, warmth, how it looks */
+var wmDF = null;
+function wmLWApply(g, W, H, lw){
+  if (!lw || !lw.w) return;
+  g.save(); g.globalCompositeOperation = 'soft-light';
+  g.fillStyle = lw.w > 0 ? 'rgba(255,140,40,' + (lw.w / 100 * 0.7) + ')' : 'rgba(60,130,255,' + (-lw.w / 100 * 0.7) + ')';
+  g.fillRect(0, 0, W, H); g.restore();
+}
+async function wmLoadRef(ref, fallback){
+  try{
+    let b = null;
+    if (ref && ref.id) b = await edPhotoBlob({id: ref.id, up: ref.up ? 1 : 0});
+    if (!b && fallback) b = await (await fetch(fallback)).blob();
+    if (!b) return null;
+    return await createImageBitmap(b, {imageOrientation: 'from-image'}).catch(() => createImageBitmap(b));
+  }catch(e){ return null; }
+}
+async function wmDogFrame(kind, srcRef, fresh){
+  const d = ui.dogDraft; if (!d) return;
+  const ref = srcRef || (kind === 'cover' ? (d.covSrc || d.cov) : (d.avSrc || d.avp)) || null;
+  const img = await wmLoadRef(ref, kind === 'face' && typeof d.av === 'string' ? d.av : '');
+  if (!img){ toast('That picture is not on this phone any more.'); return; }
+  const keep = !fresh && !srcRef ? (kind === 'cover' ? d.covT : d.avT) : null;
+  const lw = Object.assign({l: 0, w: 0}, (!fresh && !srcRef ? (kind === 'cover' ? d.covLW : d.avLW) : null) || {});
+  wmDF = {kind, ref, img, lw, z: keep && keep.s >= 1 ? keep.s : 1, x: keep ? keep.x || 0 : 0, y: keep ? keep.y || 0 : 0, r: keep ? keep.r || 0 : 0};
+  wmDFOpen();
+}
+function wmDFOpen(){
+  const f = wmDF; if (!f) return;
+  const d = ui.dogDraft || {}, her = d.sex === 'm' ? 'his' : d.sex === 'f' ? 'her' : 'their', cover = f.kind === 'cover';
+  let el = document.getElementById('wmdf'); if (!el){ el = document.createElement('div'); el.id = 'wmdf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  el.innerHTML = '<div class="wmdfin"><div class="wmdfh"><h2>Frame ' + her + ' ' + (cover ? 'cover' : 'face') + '</h2><button data-p8="dfx" aria-label="Close">' + ti('x') + '</button></div>' +
+    '<canvas id="wmdfc" aria-label="Drag to move the photo, pinch to zoom"></canvas>' +
+    '<p class="wmdfhint">Drag to move, pinch to zoom. The whole photo is here, so you can zoom out again.</p>' +
+    '<div class="wmdfrow">' + ti('zoom-out') + '<input type="range" min="100" max="400" value="' + Math.round(f.z * 100) + '" data-p8="dfz" aria-label="Zoom">' + ti('zoom-in') + '<button data-p8="dfrot" aria-label="Turn the photo">' + ti('rotate') + '</button></div>' +
+    '<div class="wmdfrow">' + ti('sun') + '<span>Light</span><input type="range" min="-40" max="40" value="' + f.lw.l + '" data-p8="dfl" aria-label="Light"></div>' +
+    '<div class="wmdfrow">' + ti('temperature') + '<span>Warmth</span><input type="range" class="warm" min="-60" max="60" value="' + f.lw.w + '" data-p8="dfw" aria-label="Warmth"></div>' +
+    '<p class="wmdfeb">How it looks</p><div class="wmdfprev">' +
+      '<span class="pg"><canvas id="wmpvpage" width="320" height="180"></canvas><i><canvas id="wmpvpf" width="96" height="96"></canvas></i><small>' + (her === 'their' ? 'Their' : her === 'her' ? 'Her' : 'His') + ' page</small></span>' +
+      '<span class="yo"><canvas id="wmpvyou" width="160" height="120"></canvas><small>You</small></span>' +
+      '<span class="wc"><canvas id="wmpvwho" width="96" height="96"></canvas><small>Who Came</small></span></div>' +
+    '<div class="wmdfb' + (wmOn('C59') ? ' three' : '') + '"><button class="wmdfed" data-p8="dfchange">' + ti('photo') + 'Change</button><button class="wmdfed" data-p8="dfedit">' + ti('pencil') + 'Edit photo</button><button class="btn" data-p8="dfuse">Use this</button></div></div>';
+  el.hidden = false; document.documentElement.classList.add('wmdfon');
+  wmDFArm(); wmDFPaint();
+}
+function wmDFClose(){ const el = document.getElementById('wmdf'); if (el) el.remove(); document.documentElement.classList.remove('wmdfon'); wmDF = null; }
+/* geometry: the frame sits in the middle of the stage; the photo moves under it */
+function wmDFGeo(){
+  const f = wmDF, c = document.getElementById('wmdfc'); if (!f || !c) return null;
+  const cw = c.clientWidth || 358, ch = Math.round(cw * (f.kind === 'cover' ? 0.78 : 0.95));
+  const fw = f.kind === 'cover' ? cw * 0.92 : Math.min(cw, ch) * 0.72, fh = f.kind === 'cover' ? fw * 9 / 16 : fw;
+  const side = f.r % 180 !== 0, iw = side ? f.img.height : f.img.width, ih = side ? f.img.width : f.img.height;
+  const base = Math.max(fw / iw, fh / ih), s = base * f.z;
+  const mx = Math.max(0, (iw * s - fw) / 2), my = Math.max(0, (ih * s - fh) / 2);
+  f.x = Math.max(-mx, Math.min(mx, f.x)); f.y = Math.max(-my, Math.min(my, f.y));
+  return {c, cw, ch, fw, fh, s, iw, ih};
+}
+function wmDFDraw(g, W, H, cx, cy, s, k){
+  const f = wmDF, w = f.img.width * s * k, h = f.img.height * s * k;
+  g.save(); g.translate(cx + f.x * k, cy + f.y * k); if (f.r) g.rotate(f.r * Math.PI / 180);
+  g.filter = 'brightness(' + (1 + f.lw.l / 100) + ')'; g.drawImage(f.img, -w / 2, -h / 2, w, h); g.filter = 'none'; g.restore();
+  wmLWApply(g, W, H, f.lw);
+}
+function wmDFPaint(){
+  const G = wmDFGeo(); if (!G) return;
+  const f = wmDF, dpr = window.devicePixelRatio || 1, c = G.c;
+  c.width = Math.round(G.cw * dpr); c.height = Math.round(G.ch * dpr); c.style.height = G.ch + 'px';
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#0E1A17'; g.fillRect(0, 0, G.cw, G.ch);
+  wmDFDraw(g, G.cw, G.ch, G.cw / 2, G.ch / 2, G.s, 1);
+  const x0 = (G.cw - G.fw) / 2, y0 = (G.ch - G.fh) / 2;
+  g.save(); g.beginPath(); g.rect(0, 0, G.cw, G.ch);
+  if (f.kind === 'cover') g.rect(x0, y0, G.fw, G.fh); else g.arc(G.cw / 2, G.ch / 2, G.fw / 2, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.fill('evenodd'); g.restore();
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
+  if (f.kind === 'cover') g.rect(x0, y0, G.fw, G.fh); else g.arc(G.cw / 2, G.ch / 2, G.fw / 2, 0, Math.PI * 2); g.stroke();
+  if (f.kind === 'cover'){ const r = G.fw * 0.13; g.setLineDash([5, 5]); g.beginPath(); g.arc(G.cw / 2, y0 + G.fh, r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.font = '600 10px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillText('face', G.cw / 2, y0 + G.fh - r * 0.35); }
+  wmDFPrev();
+}
+function wmDFExport(W){
+  const G = wmDFGeo(); if (!G) return null;
+  const f = wmDF, H = f.kind === 'cover' ? Math.round(W * 9 / 16) : W, k = W / G.fw;
+  const o = document.createElement('canvas'); o.width = W; o.height = H;
+  const g = o.getContext('2d'); g.imageSmoothingQuality = 'high';
+  wmDFDraw(g, W, H, W / 2, H / 2, G.s, k);
+  return o;
+}
+var wmDFRaf = 0;
+function wmDFPrev(){
+  if (wmDFRaf) return;
+  wmDFRaf = requestAnimationFrame(async () => {
+    wmDFRaf = 0; const f = wmDF; if (!f) return;
+    const d = ui.dogDraft || {}, me = wmDFExport(320);
+    const load = r => wmLoadRef(r, '');
+    if (!f.other) f.other = await load(f.kind === 'cover' ? d.avp : d.cov) || 'none';
+    const oth = f.other === 'none' ? null : f.other;
+    const cov = f.kind === 'cover' ? me : oth, face = f.kind === 'face' ? me : oth;
+    const draw = (id, src, round) => { const k = document.getElementById(id); if (!k) return; const g = k.getContext('2d'); g.clearRect(0, 0, k.width, k.height);
+      if (!src){ g.fillStyle = '#E4DCCB'; g.fillRect(0, 0, k.width, k.height); return; }
+      const r = Math.max(k.width / src.width, k.height / src.height), w = src.width * r, h = src.height * r;
+      g.save(); if (round){ g.beginPath(); g.arc(k.width / 2, k.height / 2, k.width / 2, 0, Math.PI * 2); g.clip(); } g.drawImage(src, (k.width - w) / 2, (k.height - h) / 2, w, h); g.restore(); };
+    draw('wmpvpage', cov || face, false); draw('wmpvpf', face, true); draw('wmpvyou', cov || face, false); draw('wmpvwho', face, true);
+  });
+}
+function wmDFArm(){
+  const c = document.getElementById('wmdfc'); if (!c) return;
+  c.style.touchAction = 'none';
+  const pts = new Map(); let last = null, pinch = null;
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); last = {x: e.clientX, y: e.clientY};
+    if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z: wmDF.z}; } });
+  c.addEventListener('pointermove', e => { if (!pts.has(e.pointerId) || !wmDF) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; wmDF.z = Math.max(1, Math.min(4, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.d))); const zi = document.querySelector('[data-p8="dfz"]'); if (zi) zi.value = Math.round(wmDF.z * 100); }
+    else if (last){ wmDF.x += e.clientX - last.x; wmDF.y += e.clientY - last.y; last = {x: e.clientX, y: e.clientY}; }
+    wmDFPaint(); });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; last = pts.size ? [...pts.values()][0] : null; };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); wmDF.z = Math.max(1, Math.min(4, wmDF.z * (e.deltaY < 0 ? 1.08 : 0.93))); const zi = document.querySelector('[data-p8="dfz"]'); if (zi) zi.value = Math.round(wmDF.z * 100); wmDFPaint(); }, {passive: false});
+}
+async function wmDFSave(){
+  const f = wmDF; if (!f || !ui.dogDraft) return;
+  const cover = f.kind === 'cover', o = wmDFExport(cover ? 1280 : 400); if (!o) return;
+  try{
+    const blob = await new Promise(r => o.toBlob(r, 'image/jpeg', cover ? 0.78 : 0.82));
+    const id = uid(); await putBlob(id, blob);
+    const back = await getBlob(id); if (!(back instanceof Blob) || !back.size) throw new Error('not kept');
+    const t = {s: f.z, x: f.x, y: f.y, r: f.r}, srcR = f.ref && f.ref.id ? {id: f.ref.id, up: f.ref.up ? 1 : 0} : null;
+    const fl = cover ? {cov: {id, up: 0}, cfy: 50, covSrc: srcR, covT: t, covLW: {...f.lw}} : {avp: {id, up: 0}, av: '', afy: 50, avSrc: srcR, avT: t, avLW: {...f.lw}};
+    Object.assign(ui.dogDraft, fl); dogKeepPic(fl); wmDFClose(); paintDogEdit();
+  }catch(e){ toast('Could not save that picture. Nothing else changed.'); }
+}
+document.addEventListener('input', e => {
+  const t = e.target.closest('#wmdf input[type=range]'); if (!t || !wmDF) return;
+  const a = t.dataset.p8;
+  if (a === 'dfz') wmDF.z = +t.value / 100; else if (a === 'dfl') wmDF.lw.l = +t.value; else if (a === 'dfw') wmDF.lw.w = +t.value;
+  wmDFPaint();
+});
+/* photos from journal days the dog came on, that are not already tagged to them */
+function wmDogDayPics(d, pics){
+  if (!d || !d.id) return [];
+  const have = new Set((pics || []).map(p => p.id)), off = new Set(d.noph || []), dates = new Set(), out = [];
+  for (const r of dogHills(d.id)) if (r.mine && r.date) dates.add(r.date);
+  for (const dt of [...dates].sort().reverse()) for (const ph of dayPhotos(dt)){
+    if (!ph || !ph.id || have.has(ph.id) || off.has(ph.id)) continue;
+    have.add(ph.id); out.push({...ph, date: dt});
+  }
+  return out;
+}
+function wmDogDaysHTML(d, kind, pics){
+  const xs = wmDogDayPics(d, pics); if (!xs.length) return '';
+  const her = d.sex === 'm' ? 'he' : d.sex === 'f' ? 'she' : 'they';
+  const dd = s => { try{ return new Date(s + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); }catch(e){ return s; } };
+  return '<p class="wmeyebrow dark">From days ' + her + ' came · ' + xs.length + '</p><div class="wmdpkg">' + xs.slice(0, 24).map(p =>
+    '<button data-p8="dpuse" data-v="' + kind + '" data-id="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '"><img data-pid="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '" alt=""><small>' + esc(dd(p.date)) + '</small></button>').join('') + '</div>' +
+    '<p class="wmdpknote">Every photo from a journal day ' + her + ' ' + (her === 'they' ? 'were' : 'was') + ' on, newest first.</p>';
+}
+/* choose a photo: from their hills, from the phone, or take one */
+function wmDogPick(kind){
+  const d = ui.dogDraft; if (!d) return;
+  const pics = d.id ? dogPhotos(d.id) : [];
+  const nm = esc((d.name || '').trim() || 'your dog');
+  let el = document.getElementById('wmdogpick'); if (el) el.remove();
+  el = document.createElement('div'); el.id = 'wmdogpick';
+  el.innerHTML = '<div class="wmdpk"><div class="wmdpkh"><div><h2>A photo of ' + nm + '</h2><p>For ' + (kind === 'cover' ? 'the cover' : 'the face') + '</p></div><button data-p8="dpclose" aria-label="Close">' + ti('x') + '</button></div>' +
+    (pics.length ? '<p class="wmeyebrow dark">From ' + (d.sex === 'm' ? 'his' : d.sex === 'f' ? 'her' : 'their') + ' hills · ' + pics.length + '</p><div class="wmdpkg">' + pics.slice(0, 24).map(p => { const h = BY_KEY[p.k];
+      return '<button data-p8="dpuse" data-v="' + kind + '" data-id="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '"><img data-pid="' + esc(p.id) + '" data-up="' + (p.up ? 1 : 0) + '" alt=""><small>' + esc(h ? hillName(h) : '') + '</small></button>'; }).join('') + '</div>'
+      : '<p class="wmsub">Photos you tag ' + nm + ' in on a hill show here.</p>') +
+    wmDogDaysHTML(d, kind, pics) +
+    '<p class="wmeyebrow dark">Or</p><div class="wmdpkb"><label class="wmghost">' + ti('photo') + 'From your phone<input type="file" accept="image/*" data-p8="dogfile" data-v="' + kind + '" class="filein"></label>' +
+    '<label class="wmghost">' + ti('camera') + 'Take one<input type="file" accept="image/*" capture="environment" data-p8="dogfile" data-v="' + kind + '" class="filein"></label></div></div>';
+  document.body.appendChild(el); hydratePhotos();
+}
+async function wmDogFile(kind, f){
+  try{
+    const blob = typeof shrink === 'function' ? await shrink(f) : f;
+    const id = uid(); await putBlob(id, blob);
+    const el = document.getElementById('wmdogpick'); if (el) el.remove();
+    await wmDogFrame(kind, {id, up: 0}, true);
+  }catch(e){ toast('Could not use that photo.'); }
+}
+document.addEventListener('change', e => {
+  const t = e.target.closest('[data-p8="dogfile"]'); if (!t || !t.files || !t.files[0]) return;
+  const f = t.files[0], k = t.dataset.v; t.value = ''; wmDogFile(k, f);
+});
+/* Edit photo: the WayMark photo editor, then back to framing */
+async function wmDogEdit(kind, refIn){
+  const d = ui.dogDraft; if (!d) return;
+  const o = refIn || (kind === 'cover' ? (d.covSrc || d.cov) : (d.avSrc || d.avp));
+  let blob = null; try{ blob = o && o.id ? await edPhotoBlob({id: o.id, up: o.up ? 1 : 0}) : null; }catch(e){}
+  if (!blob){ toast('That picture is not on this phone any more.'); return; }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.className = 'filein'; inp.dataset.p8 = 'dogfile'; inp.dataset.v = kind; inp.hidden = true;
+  document.body.appendChild(inp);
+  const file = new File([blob], 'dog.jpg', {type: blob.type || 'image/jpeg'});
+  if (typeof wmEditFirst === 'function' && wmOn('C40')) wmEditFirst({input: inp, label: (d.name || '').trim() || 'your dog', dog: 1}, file);
+  else wmDogFile(kind, file);
+}
+
+/* ---- C60: Journal = the live list, with Add at the top, All / To finish, and the privacy line folded away ---- */
+var wmRD0 = renderDiary;
+renderDiary = function(){
+  if (!wmOn('C60') || ui.patchView === 'dogs' || tab !== 'j') return wmRD0.apply(this, arguments);
+  const v = ui.wmJv === 'finish' ? 'finish' : 'all';
+  const tf = wmToFinish();
+  let top = '<div class="wmjfil wmj60"><button class="wmchip' + (v === 'all' ? ' on' : '') + '" data-p4="jv" data-v="all" aria-pressed="' + (v === 'all') + '">All</button>' +
+    '<button class="wmchip' + (v === 'finish' ? ' on' : '') + '" data-p4="jv" data-v="finish" aria-pressed="' + (v === 'finish') + '">To finish ' + tf.length + '</button>' +
+    '<button class="wmjlock" data-p8="privtoggle" aria-expanded="' + !!ui.privOpen + '" aria-label="Who sees your journal">' + ti('lock', 'width="16" height="16"') + '<span>Private</span></button></div>' +
+    (ui.privOpen ? '<p class="privmore wmjpriv"><b>This is yours.</b> Nobody sees your journal. Photos, words, the lot stay on this phone and in your own account. A day only reaches the feed when you press Share on it, and it asks you first.</p>' : '');
+  if (v === 'finish'){
+    const D = wmDays(), nd = D.nodate.filter(n => !wmDayx().unknown[n.k]).length;
+    return top + '<div class="wmrows wmjl">' + tf.map(d => '<div class="wmjrow"><button class="wmjplus" data-p4="dayopen" data-v="' + esc(d.date) + '" data-part="' + d.part + '" aria-label="Open the day">' + ti('plus') + '</button>' +
+      '<button class="wmjt" data-p4="dayopen" data-v="' + esc(d.date) + '" data-part="' + d.part + '"><i>' + esc(prettyDate(d.date)) + '</i><b>' + esc(wmDayTitle(d)) + '</b><small>Missing: ' + esc(wmMissing(d).join(' · ')) + '</small></button>' +
+      '<button class="wmmark" data-p3="finish" data-v="' + esc(d.date) + '">Finish</button></div>').join('') +
+      (nd ? '<div class="wmjrow"><span class="wmjplus">' + ti('calendar') + '</span><span class="wmjt"><b>' + nd + (nd === 1 ? ' hill' : ' hills') + ' with no date</b><small>Marked from a list</small></span><button class="wmmark ghost" data-p1="go" data-v="nodate">Add dates</button></div>' : '') +
+      (!tf.length && !nd ? '<p class="wmempty">Nothing to finish. Every day out has its photos, words and who came.</p>' : '') + '</div>';
+  }
+  const box = document.createElement('div'); box.innerHTML = wmRD0.apply(this, arguments);
+  for (const sel of ['header.wmhead', '.privline', '.privmore', '.impoffer', '.stjoin']) box.querySelectorAll(':scope > ' + sel).forEach(e => e.remove());
+  if (wmOn('C53')) box.querySelectorAll('.dchev').forEach(i => { i.innerHTML = ti('chevron-right', 'width="16" height="16"'); });
+  const br = box.querySelector(':scope > .btnrow'); if (br && !ui.diaryForm) br.remove(); else if (br && ui.diaryForm){ const nb = br.querySelector('[data-act=newdiary]'); if (nb) nb.textContent = 'Cancel'; }
+  return top + box.innerHTML;
+};
 
 /* ---- taps ---- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-p8]'); if (!b) return;
   const a = b.dataset.p8, v = b.dataset.v || '';
-  if (a === 'kitopen'){ wmClose(); tab = 'a'; ui.patchView = 'kit'; ui.kitView = 'all'; render(); kitItemOpen(v); return; }
+  if (a === 'youclose'){ wmYouClose(); return; }
+  if (a === 'privtoggle'){ ui.privOpen = !ui.privOpen; render(); return; }
+  if (a === 'dpframe'){ wmDogFrame(v); return; }
+  if (a === 'dfx'){ wmDFClose(); return; }
+  if (a === 'dfuse'){ wmDFSave(); return; }
+  if (a === 'dfrot'){ if (wmDF){ wmDF.r = (wmDF.r + 90) % 360; wmDF.x = 0; wmDF.y = 0; wmDFPaint(); } return; }
+  if (a === 'dfchange'){ const f = wmDF; if (!f) return; const k = f.kind; wmDFClose(); wmDogPick(k); return; }
+  if (a === 'dfedit'){ const f = wmDF; if (!f) return; const k = f.kind, r = f.ref; wmDFClose(); wmDogEdit(k, r); return; }
+  if (a === 'dppick'){ wmDogPick(v); return; }
+  if (a === 'dpedit'){ wmDogEdit(v); return; }
+  if (a === 'dpclose'){ const el = document.getElementById('wmdogpick'); if (el) el.remove(); return; }
+  if (a === 'dpuse'){ const el = document.getElementById('wmdogpick'); if (el) el.remove(); wmDogFrame(v, {id: b.dataset.id, up: +b.dataset.up}, true); return; }
+  if (a === 'herefind'){ ui.here = null; render(); const q = document.getElementById('mq'); if (q){ q.focus(); q.scrollIntoView({block: 'center'}); } return; }
+  if (a === 'hereroutes'){ ui.here = null; render(); openInfo(v); wmHT = 'routes'; try{ paintInfo(); }catch(err){} return; }
+  if (a === 'pjump'){ const g = document.getElementById('wmpg-' + v); if (g) g.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (a === 'pmore'){ ui.wmPMore = ui.wmPMore || {}; ui.wmPMore[v] = 1; render(); return; }
+  if (a === 'backto'){ ui.wmDogFrom = null; tab = v; render(); window.scrollTo({top: 0}); return; }
+  if (a === 'kitopen'){ ui.wmDogFrom = wmPg === 'you' ? 'you' : ui.wmDogFrom; wmClose(); tab = 'a'; ui.patchView = 'kit'; ui.kitView = 'all'; render(); kitItemOpen(v); return; }
   if (a === 'memopen'){ wmOpenDay(v, b.dataset.part); return; }
   if (a === 'alsomark'){
     const d = diaryDays().find(x => x.date === wmDayD), p = wmDayPlan(wmDayD); if (!d || !p) return;
@@ -53508,6 +54019,97 @@ document.addEventListener('click', async e => {
 .wmact .dogadd{border-color:var(--accent);color:var(--accent-text,var(--accent))}
 .wmact .chquick2 [data-act="goalquick"]{color:var(--accent-text,var(--accent))}
 .wmact .wmherob:is([data-act="sharehill"],[data-p4="dayshare"],[data-p5="dogshare"]){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+html.wmc56 .wmtiles>.wmtile{flex:0 0 146px}
+html.wmc56 .wmchips.more,html.wmc56 .wmtiles.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.wmswipe{display:flex;align-items:center;gap:2px;margin:-8px 2px 10px auto;border:0;background:none;color:var(--accent-text,var(--accent));font:600 13px var(--font-ui);min-height:32px;cursor:pointer}
+.wmswipe svg{width:14px;height:14px}.wmswipe.end{visibility:hidden}
+#wmp1pg.wmp1page.wmyoupg{top:var(--wmyoutop,0px);bottom:var(--wmyoubot,0px);z-index:2500;padding-top:0}
+html.wmp1lock .viewer{z-index:3200}
+html.wmp1lock .toast{z-index:3300}
+.wmboard{background:#B98A52 radial-gradient(rgba(0,0,0,.06) 1px, transparent 1.4px) 0 0/7px 7px;border:6px solid #6E4A2B;border-radius:14px;padding:12px 12px 8px;color:#2A1C10;box-shadow:inset 0 2px 8px rgba(0,0,0,.18)}
+.wmboardh{display:flex;align-items:center;gap:10px}.wmboardh h2{flex:1;margin:0;font:400 24px var(--font-display);color:#2A1C10}.wmboardh span{font:700 13px var(--font-ui)}
+.wmboardsh{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.75);display:grid;place-items:center;cursor:pointer;color:#2A1C10}
+.wmboardg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.wmboardg button{border:0;background:none;padding:0;cursor:pointer;aspect-ratio:1;display:grid;place-items:center}
+.wmboardg .patch{display:block;width:88%}.wmpgrid .patch{display:block;width:100%}
+.wmboardg .disc,.wmpgrid .disc{width:100%!important;height:auto!important;aspect-ratio:1}
+.wmboardg .disc svg,.wmpgrid .disc svg,.wmboardg .disc img,.wmpgrid .disc img{width:100%;height:100%}
+.wmboardnew{font:19px var(--font-script);margin:6px 2px 0;text-align:center;color:#2A1C10}
+.wmpjump{margin:14px 0 0;flex-wrap:wrap;overflow:visible}.wmpjump .wmchip{min-height:38px;padding:0 12px;font-size:14px}
+.wmreach{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.wmreach>button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 0;color:var(--ink);text-align:left;cursor:pointer}
+.wmreach>button+button{border-top:1px solid var(--line-soft)}
+.wmreach .patch{flex:0 0 52px}.wmreach .disc{width:52px!important;height:52px!important}
+.wmreach .tx{flex:1;min-width:0}.wmreach small{display:block;font:700 11px var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}.wmreach b{display:block;font:600 15px var(--font-ui)}.wmreach em{font-style:normal;font-size:13px;color:var(--accent);font-weight:600}
+.wmjourney{margin:10px 0 0;color:var(--accent-text,var(--accent))}
+.wmpgrp{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;scroll-margin-top:80px}
+.wmpgrph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.wmpgrph b{font:600 16px var(--font-ui)}.wmpgrph span{font-size:13px;color:var(--ink-2)}
+.wmpgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.wmpgrid button{border:0;background:none;padding:0;cursor:pointer}
+.wmpgrid .patch:not(.got){filter:grayscale(1);opacity:.45}
+.wmhere{position:relative;background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:0 0 12px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.wmherex{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);display:grid;place-items:center;cursor:pointer}
+.wmhereh{display:flex;gap:12px;align-items:flex-start;padding-right:30px}.wmhereh b{display:block;font:600 16px var(--font-ui)}.wmhereh p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--ink-2)}.wmhereh p b{display:inline;font:inherit;font-weight:700;color:var(--ink)}
+.wmhereic{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb, var(--accent) 12%, transparent);color:var(--accent)}
+.wmhereb{display:flex;gap:8px;margin-top:12px}.wmhereb>*{flex:1;min-height:44px;justify-content:center}
+.wmherert{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);text-align:left;font:600 14px var(--font-ui);color:var(--ink);cursor:pointer;min-height:44px}.wmherert span{flex:1}
+.wmheresteps{margin:12px 0 0;padding-left:22px;font-size:14px;line-height:1.6}.wmherenote{font-size:12.5px;color:var(--ink-2);margin:6px 0 0}
+.wmdp{margin:0 0 6px}
+.wmdpprev{position:relative;margin-bottom:44px}
+.wmdpprev .wmdpcov,.wmdpprev img.wmdpcov{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+.wmdpcov.none{display:grid!important;place-items:center;width:100%;border:2px dashed var(--line);background:var(--surface-2);color:var(--accent);text-align:center;font:600 13.5px var(--font-ui);cursor:pointer}
+.wmdpface{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%)}.wmdpface .dogface{width:88px!important;height:88px!important;border:4px solid var(--pine,#14332D);border-radius:50%;overflow:hidden}.wmdpface .dogface img{width:100%;height:100%;object-fit:cover}
+.wmdpcap{text-align:center;font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.wmdpcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wmdpcol{display:flex;flex-direction:column;gap:6px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px}.wmdpcol b{font:600 14px var(--font-ui)}
+.wmdpnote{font-size:12.5px;color:var(--ink-2);margin:8px 0 0}
+.wmdptap{border:0;padding:0;background:none;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}.wmdptap.cov{position:relative;display:block;width:100%}
+.wmdppen{position:absolute;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--accent);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.wmdptap.cov .wmdppen{right:10px;top:10px}.wmdpface .wmdppen{right:-6px;bottom:0}
+.wmdptap:active .wmdpcov,.wmdptap:active .dogface{opacity:.85}
+.wmdpcap b{color:var(--ink);font-weight:600;font-size:14px}.wmdpcap{line-height:1.5}
+.wmdfprev .pg small{display:block;margin-top:15px}
+html.wmefdog #edFrom{display:none!important}
+.wmdpknote{font-size:12.5px;color:var(--ink-2);margin:8px 0 0}
+#wmdogpick{position:fixed;inset:0;z-index:3400;background:var(--ground);overflow-y:auto}
+.wmdpk{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.wmdpkh{display:flex;justify-content:space-between;align-items:flex-start}.wmdpkh h2{font:400 24px var(--font-display);margin:0}.wmdpkh p{margin:2px 0 0;color:var(--ink-2);font-size:14px}.wmdpkh button{width:44px;height:44px;border:0;background:none;color:var(--ink)}
+.wmdpkg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wmdpkg button{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--surface-2);cursor:pointer}.wmdpkg img{width:100%;height:100%;object-fit:cover}
+.wmdpkg small{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 6px;font:600 10.5px var(--font-ui)}
+.wmdpkb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wmdpkb .wmghost{width:100%}
+.wmavghost{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);width:26%;aspect-ratio:1;border:2px dashed #fff;border-radius:50%;pointer-events:none;display:grid;place-items:start center;box-shadow:0 0 0 1px rgba(0,0,0,.2)}.wmavghost small{margin-top:18%;color:#fff;font:600 10px var(--font-ui);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.wmavlw{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.wmavlw label{display:flex;align-items:center;gap:8px;font-size:13.5px}.wmavlw label span{width:58px}.wmavlw input{flex:1;accent-color:var(--accent)}
+.wmavprev{margin:8px 0 6px}.wmavprev p{font:700 11px var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:0 0 6px}
+.wmavprev>div{display:grid;grid-template-columns:1.5fr 1fr .8fr;gap:8px;align-items:end}
+.wmavprev span{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.wmavprev small{font:600 11.5px var(--font-ui);color:var(--ink-2)}
+.wmavprev canvas{display:block;max-width:100%;border-radius:6px}
+.wmavprev .pg canvas#wmpvpage{width:100%;height:auto;aspect-ratio:16/9}.wmavprev .pg .face{position:absolute;left:50%;top:calc(100% - 38px);transform:translate(-50%,-50%);width:30%;aspect-ratio:1}
+.wmavprev .pg .face canvas{width:100%;height:100%;border-radius:50%;border:2px solid var(--pine,#14332D)}
+.wmavprev .yo canvas{width:100%;height:auto;aspect-ratio:4/3}.wmavprev .wc canvas{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--accent)}
+.wmj60{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.wmjlock{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-height:40px;border:0;background:none;color:var(--ink-2);font:600 13px var(--font-ui);cursor:pointer}
+.wmjpriv{margin:-4px 0 12px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+html.wmefon .camx{z-index:3600}
+#avsheet.wmdogjob label.btn{display:none}
+#wmdf{position:fixed;inset:0;z-index:3450;background:#0E1A17;color:#fff;overflow-y:auto;overscroll-behavior:contain}
+.wmdfin{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.wmdfh{display:flex;justify-content:space-between;align-items:center}.wmdfh h2{font:400 24px var(--font-display);margin:0;color:#fff}.wmdfh button{width:44px;height:44px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+#wmdfc{display:block;width:100%;margin-top:10px;border-radius:12px;cursor:grab}
+.wmdfhint{font-size:13px;color:#C9D3CF;margin:8px 0 4px}
+.wmdfrow{display:flex;align-items:center;gap:10px;margin-top:10px;color:#fff}.wmdfrow span{width:58px;font-size:13.5px}.wmdfrow input{flex:1;accent-color:var(--accent)}
+.wmdfrow input.warm{accent-color:#fff;background:linear-gradient(90deg,#7FA6C9,#3A4A45,#E0A15C);height:4px;border-radius:2px;-webkit-appearance:none;appearance:none}
+.wmdfrow input.warm::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff}
+.wmdfrow button{width:40px;height:40px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+.wmdfeb{font:700 11px var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:#C9D3CF;margin:16px 0 6px}
+.wmdfprev{display:grid;grid-template-columns:1.5fr 1fr .8fr;gap:8px;align-items:end;background:#F4EFE5;border-radius:12px;padding:10px 10px 8px;color:var(--ink)}
+.wmdfprev span{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}.wmdfprev small{font:600 11.5px var(--font-ui);color:#4A5D57}
+.wmdfprev canvas{display:block;max-width:100%;border-radius:6px}.wmdfprev .pg>canvas{width:100%;height:auto;aspect-ratio:16/9}
+.wmdfprev .pg i{position:absolute;left:50%;top:0;margin-top:56.25%;transform:translate(-50%,-50%);width:28%;aspect-ratio:1}.wmdfprev .pg i canvas{width:100%;height:100%;border-radius:50%;border:2px solid #14332D}
+.wmdfprev .yo canvas{width:100%;height:auto;aspect-ratio:4/3;border:1px solid #D9D1BC}.wmdfprev .wc canvas{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--accent)}
+.wmdfb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.wmdfb.three{grid-template-columns:1fr 1.15fr 1fr}.wmdfb.three .wmdfed{font-size:14px;gap:5px;padding:0 6px}.wmdfb>*{min-height:46px;justify-content:center}
+.wmdfed{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #fff;border-radius:23px;background:none;color:#fff;font:600 15px var(--font-ui);cursor:pointer}
+html.wmdfon{overflow:hidden}
+.wmdpprev .wmdpcov.none{gap:2px;align-content:center}.wmdpprev .wmdpcov.none small{margin-bottom:24px}
+.dogform:has(.wmdp){border:0;padding:0;background:none}
 .wmyoulog .ic{width:34px;height:34px;border-radius:50%;background:color-mix(in srgb, var(--pine,#14332D) 10%, transparent);color:var(--ink);display:grid;place-items:center;flex:none}
 `;
   document.head.appendChild(st);
