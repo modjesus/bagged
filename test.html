@@ -11906,10 +11906,10 @@ var WM_CHANGES = [
  ['C39','Profile background: map contours'],['C40','Editor wherever you add a photo'],['C41','Stickers in messages'],
  ['C42','Km or miles, metres or feet everywhere'],['C43','Text size, taps, outlines'],['C44','Six short animations'],
  ['C45','Several photos at once'],['C46','Hill page ⋯ menu'],['C47','Long names shrink, then cut'],['C48','I walk with a dog switch'],
- ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)']
+ ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)'],['C61','Back buttons: one look, says where it goes (28 Nov)']
 ];
 /* Built so far. Only these do anything when switched on. */
-var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1};
+var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1, C61:1};
 var WM_SW_KEY = 'waymark.switches';
 var WM_TEST_COPY = !!window.__wmTest;
 function wmSwitches(){
@@ -53068,6 +53068,7 @@ document.addEventListener('click', e => {
 (function(){
   if (!wmOn('C43')) return;
   try{
+    if (!(window.CSS && CSS.supports && CSS.supports('font', '-apple-system-body'))) return;  /* only phones that report their text size; others were shrunk to 94% */
     const p = document.createElement('span'); p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; p.textContent = 'x';
     document.documentElement.appendChild(p);
     const fs = parseFloat(getComputedStyle(p).fontSize) || 17; p.remove();
@@ -53535,6 +53536,16 @@ document.addEventListener('click', e => {
    Your board (the newest 8, N of M, shuffle, newest line) · one row of counts that jump to each group ·
    Within reach · See the whole journey · All patches, by group, earned first, with more to earn. */
 function wmPatchDate(p){ try{ const e = earnedOn(p); return e && e.date ? e.date : ''; }catch(err){ return ''; } }
+/* the real v455 cork board (cork.jpg, pins, tilt, Shuffle), holding the newest 8 */
+function wmCork(ps, top){
+  const on = new Set(top.map(p => p.id)), g0 = ui.pGroup;
+  try{
+    ui.pGroup = 'all';
+    const box = document.createElement('div');
+    box.innerHTML = renderCorkboard(ps.map(p => p.got && !on.has(p.id) ? Object.assign({}, p, {got: false}) : p));
+    const cb = box.querySelector('.corkboard'); return cb ? cb.outerHTML : '';
+  }catch(e){ return ''; } finally { ui.pGroup = g0; }
+}
 function wmPatches11(){
   const ps = patches(), got = ps.filter(p => p.got);
   const newest = got.slice().sort((a, b) => wmPatchDate(b).localeCompare(wmPatchDate(a)));
@@ -53544,7 +53555,7 @@ function wmPatches11(){
   let s = '<section class="wmboard"><div class="wmboardh"><h2>Your board</h2><span>' + got.length + ' of ' + ps.length + '</span>' +
     (got.length > 1 ? '<button class="wmboardsh" data-act="corkshuffle" aria-label="Shuffle the board">' + ti('arrows-shuffle') + '</button>' : '') + '</div>';
   if (!got.length) s += '<p class="wmboardnew">Your first patch pins here. Mark a hill to start.</p>';
-  else s += '<div class="wmboardg">' + top.map(p => '<button data-act="openpatch" data-v="' + esc(p.id) + '" aria-label="' + esc(lab(p)) + '"><span class="patch got">' + patchDisc(patchLite(p)) + '</span></button>').join('') + '</div>' +
+  else s += wmCork(ps, top) +
     (nw ? '<p class="wmboardnew">newest: ' + esc(lab(nw)) + (wmPatchDate(nw) ? ', ' + esc(prettyDate(wmPatchDate(nw))) : '') + '</p>' : '');
   s += '</section>';
   s += '<div class="wmprow wmpjump" role="group" aria-label="Jump to a group">' + ['summit', 'challenge', 'milestone'].map(k => { const g = ps.filter(x => x.group === k);
@@ -53872,6 +53883,62 @@ renderDiary = function(){
   return top + box.innerHTML;
 };
 
+
+/* ---- C61: one back button everywhere: orange arrow + the name of the page it goes back to ---- */
+function wmUnder(t, pv, wj){
+  t = t || tab; pv = pv === undefined ? ui.patchView : pv;
+  if (t === 'd') return 'Home';
+  if (t === 'p' || t === 'm') return 'Map';
+  if (t === 'j') return (wj || ui.wmJournal) === 'photos' ? 'Your Photos' : 'Your Journal';
+  if (t === 'u') return 'Community';
+  if (t === 'a'){
+    if (pv === 'cork' || pv === 'collection' || pv === 'challenges' || pv === 'journey') return 'Your Patches';
+    if (pv === 'goals') return 'Your Goals';
+    if (pv === 'dogs'){ const g = ui.dog && dogById(ui.dog); return g ? dogName(g) : 'Your Dogs'; }
+    if (pv === 'kit' || pv === 'supplies') return 'Your Kit';
+    return 'Your Summits';
+  }
+  return 'Home';
+}
+const WM_BK = '.wmp1back,.wmback,.hlback,.rlback,.hkback,.jback,.backbtn,.pvback,.lsback,.dcback,.pineback[data-act=closefriend],.cvback,.setback';
+function wmBackName(e){
+  const a = e.dataset.act || '', t = e.textContent.replace(/\s+/g, ' ').replace(/^[←‹<]\s*/, '').trim();
+  if (e.matches('[data-p8=youclose]')){ const f = wmYouFrom || {tab: 'd'}; return wmUnder(f.tab, f.pv, f.wj); }
+  if (e.matches('.wmp1back[data-p1=close]')) return wmUnder();
+  if (a === 'closeinfo' || a === 'closefriend' || a === 'chatclose') return wmUnder();
+  if (a === 'wmlistback') return 'Your Summits';
+  if (a === 'sumback') return 'Home';
+  if (e.matches('[data-p4=jv]')) return 'Your Journal';
+  if (a === 'setback') return 'Settings';
+  if (/^Back to compare$/i.test(t)) return 'Compare';
+  if (/^Back to the map$/i.test(t)) return 'Map';
+  if (/^Back to list$/i.test(t)) return 'List';
+  if (/^Back to (your )?(.*)$/i.test(t)){ const m = t.match(/^Back to (your )?(.*)$/i); return (m[1] ? 'Your ' : '') + m[2].charAt(0).toUpperCase() + m[2].slice(1); }
+  return t || 'Back';
+}
+var wmBkBusy = false;
+function wmBackFix(){
+  if (!wmOn('C61') || wmBkBusy) return;
+  wmBkBusy = true;
+  try{
+    for (const e of document.querySelectorAll(WM_BK)){
+      if (e.hidden && !e.matches('.setback')) continue;
+      const nm = wmBackName(e);
+      const cur = e.querySelector(':scope > .wmbkt');
+      if (!e.classList.contains('wmbk')) e.classList.add('wmbk');
+      if (e.matches('.wmback,.pineback')) e.classList.add('onphoto');
+      if (cur && cur.textContent === nm) continue;
+      e.innerHTML = ti('arrow-left', 'width="20" height="20"') + '<span class="wmbkt">' + esc(nm) + '</span>';
+      e.setAttribute('aria-label', 'Back to ' + nm);
+    }
+  }catch(err){} finally { wmBkBusy = false; }
+}
+if (wmOn('C61')){
+  document.documentElement.classList.add('wmc61');
+  wmAfter.push(wmBackFix);
+  let q = 0;
+  new MutationObserver(() => { if (wmBkBusy || q) return; q = requestAnimationFrame(() => { q = 0; wmBackFix(); }); }).observe(document.body, {childList: true, subtree: true});
+}
 /* ---- taps ---- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-p8]'); if (!b) return;
@@ -54026,15 +54093,15 @@ html.wmc56 .wmchips.more,html.wmc56 .wmtiles.more{-webkit-mask-image:linear-grad
 #wmp1pg.wmp1page.wmyoupg{top:var(--wmyoutop,0px);bottom:var(--wmyoubot,0px);z-index:2500;padding-top:0}
 html.wmp1lock .viewer{z-index:3200}
 html.wmp1lock .toast{z-index:3300}
-.wmboard{background:#B98A52 radial-gradient(rgba(0,0,0,.06) 1px, transparent 1.4px) 0 0/7px 7px;border:6px solid #6E4A2B;border-radius:14px;padding:12px 12px 8px;color:#2A1C10;box-shadow:inset 0 2px 8px rgba(0,0,0,.18)}
-.wmboardh{display:flex;align-items:center;gap:10px}.wmboardh h2{flex:1;margin:0;font:400 24px var(--font-display);color:#2A1C10}.wmboardh span{font:700 13px var(--font-ui)}
-.wmboardsh{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.75);display:grid;place-items:center;cursor:pointer;color:#2A1C10}
+.wmboard{margin:0}.wmboard .corkboard{margin:8px 0 0}
+.wmboardh{display:flex;align-items:center;gap:10px}.wmboardh h2{flex:1;margin:0;font:400 24px var(--font-display);color:var(--ink)}.wmboardh span{font:700 13px var(--font-ui);color:var(--ink-2)}
+.wmboardsh{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--raise);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .wmboardg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .wmboardg button{border:0;background:none;padding:0;cursor:pointer;aspect-ratio:1;display:grid;place-items:center}
 .wmboardg .patch{display:block;width:88%}.wmpgrid .patch{display:block;width:100%}
 .wmboardg .disc,.wmpgrid .disc{width:100%!important;height:auto!important;aspect-ratio:1}
 .wmboardg .disc svg,.wmpgrid .disc svg,.wmboardg .disc img,.wmpgrid .disc img{width:100%;height:100%}
-.wmboardnew{font:19px var(--font-script);margin:6px 2px 0;text-align:center;color:#2A1C10}
+.wmboardnew{font:19px var(--font-script);margin:6px 2px 0;text-align:center;color:var(--ink-2)}
 .wmpjump{margin:14px 0 0;flex-wrap:wrap;overflow:visible}.wmpjump .wmchip{min-height:38px;padding:0 12px;font-size:14px}
 .wmreach{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:0 12px}
 .wmreach>button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 0;color:var(--ink);text-align:left;cursor:pointer}
@@ -54111,6 +54178,18 @@ html.wmdfon{overflow:hidden}
 .wmdpprev .wmdpcov.none{gap:2px;align-content:center}.wmdpprev .wmdpcov.none small{margin-bottom:24px}
 .dogform:has(.wmdp){border:0;padding:0;background:none}
 .wmyoulog .ic{width:34px;height:34px;border-radius:50%;background:color-mix(in srgb, var(--pine,#14332D) 10%, transparent);color:var(--ink);display:grid;place-items:center;flex:none}
+/* T12: every tap at least 44 x 44, without changing the look: an invisible hit area round small buttons */
+html.wmc43 :is(.wmchip,.wmmark,.wmlink,.wmghost,.wmswipe,.wmaddbtn,.dogpill,.wmjlock,.wmjhr,.wmherob,.wmback,.wmp1back,.hlback,.linkbtn,.wmboardsh,.wmyoupro,.wmjtop1,.wmmore,.wmtabs button,.wmseg3 button,.wmsumtabs button,.dogcollars button,.wmpgrid button,.btn:not(.bcgo),.ddate,.sync.acct,.wmjplus,.wmjt,.wmefskip,.wmdptap.cov){position:relative}
+html.wmc43 :is(.wmchip,.wmmark,.wmlink,.wmghost,.wmswipe,.wmaddbtn,.dogpill,.wmjlock,.wmjhr,.wmherob,.wmback,.wmp1back,.hlback,.linkbtn,.wmboardsh,.wmyoupro,.wmjtop1,.wmmore,.wmtabs button,.wmseg3 button,.wmsumtabs button,.dogcollars button,.wmpgrid button,.btn,.ddate,.sync.acct,.wmjplus,.wmjt,.xbtn,.wmhadj,.dogheroedit,.wmpin,.wmefskip)::before{content:'';position:absolute;top:min(0px,calc((100% - 47px) / 2));bottom:min(0px,calc((100% - 47px) / 2));left:min(0px,calc((100% - 47px) / 2));right:min(0px,calc((100% - 47px) / 2))}
+html.wmc43 .maplibregl-ctrl-group button{width:44px;height:44px}
+html.wmc43 :is(nav.wmtabs,.wmchips.more,.wmprow.wmpjump){padding-block:5px;margin-block:-5px}
+html.wmc43 .dogform input:not([type=range]):not([type=checkbox]):not(.filein),html.wmc43 .field input:not([type=checkbox]),html.wmc43 .wmsearch input{min-height:44px}
+html.wmc61 .wmbk{display:inline-flex!important;align-items:center;gap:6px;min-height:44px!important;min-width:44px;width:auto!important;height:auto!important;padding:0 12px 0 6px!important;margin:0;background:none!important;border:0!important;border-radius:22px!important;box-shadow:none!important;color:var(--accent-text)!important;font:600 16px/1.1 var(--font-ui)!important;letter-spacing:0!important;text-transform:none!important;text-decoration:none!important;cursor:pointer}
+html.wmc61 .wmbk svg{width:20px!important;height:20px!important;flex:none;stroke-width:2}
+html.wmc61 .wmbk .wmbkt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+html.wmc61 .wmbk.onphoto{background:rgba(14,26,23,.55)!important;color:#fff!important;padding:0 14px 0 10px!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html.wmc61 .wmbk::after{display:none!important}
+html.wmc61 .wmbk[hidden]{display:none!important}
 `;
   document.head.appendChild(st);
 })();
