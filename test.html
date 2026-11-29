@@ -11906,20 +11906,21 @@ var WM_CHANGES = [
  ['C39','Profile background: map contours'],['C40','Editor wherever you add a photo'],['C41','Stickers in messages'],
  ['C42','Km or miles, metres or feet everywhere'],['C43','Text size, taps, outlines'],['C44','Six short animations'],
  ['C45','Several photos at once'],['C46','Hill page ⋯ menu'],['C47','Long names shrink, then cut'],['C48','I walk with a dog switch'],
- ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)'],['C61','Back buttons: one look, says where it goes (28 Nov)']
+ ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)'],['C61','Back buttons: one look, says where it goes (28 Nov)'],['C62','No signal: a day says it is saved on this phone, then uploads by itself (29 Nov)'],['C63','Two walkers on one walk: one post (29 Nov, off until v456)'],['C64','Day out extras kept in your account, so a second phone gets them (29 Nov)']
 ];
 /* Built so far. Only these do anything when switched on. */
-var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1, C61:1};
+var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1, C61:1, C62:1, C63:1, C64:1};
 var WM_SW_KEY = 'waymark.switches';
 var WM_TEST_COPY = !!window.__wmTest;
 function wmSwitches(){
   try{ var o = JSON.parse(__wmLS.getItem(WM_SW_KEY) || 'null'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; }
 }
+var WM_START_OFF = {C63: 1};   /* needs two signed-in accounts: switch on from the test panel */
 function wmOn(id){
   if (!WM_BUILT[id]) return false;
   var o = wmSwitches();
   if (Object.prototype.hasOwnProperty.call(o, id)) return !!o[id];
-  return WM_TEST_COPY;            /* live: off until Joe says; test copy: on */
+  return WM_TEST_COPY && !WM_START_OFF[id];   /* live: off until Joe says; test copy: on, except the few that start off */
 }
 function wmSetSwitch(id, on){
   var o = wmSwitches(); o[id] = !!on;
@@ -51247,6 +51248,7 @@ function wmSumMapDraw(){
     el.innerHTML = (ph ? '<img data-pid="' + esc(ph.id) + '" data-up="' + (ph.up ? 1 : 0) + '" alt="">' : '<i>' + ti('check') + '</i>') + '<span>' + esc(hillName(h)) + '</span>';
     el.onclick = ev => { ev.stopPropagation(); wmSMPick = h.k; render(); };
     wmSMMarks.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([h.o, h.a]).addTo(wmSM));
+    el.setAttribute('aria-label', hillName(h) + ', marked' + (ph ? ', with your photo' : ''));   /* the map library writes "Map marker" over it */
     b.extend([h.o, h.a]);
   }
   /* day lines: hills from one day out, joined in height order */
@@ -53113,11 +53115,14 @@ function wmRouteDogHTML(k, id){
   else {
     const rows = [['ladder', 'Ladder stiles', got.ladder], ['stile', 'Other stiles', got.stile], ['gate', 'Gates', got.gate], ['grid', 'Cattle grids', got.grid], ['pasture', 'Pasture (land for grazing animals)', got.pasture], ['water', 'Drinking water and springs', got.water], ['stream', 'Streams crossed', got.stream]];
     const any = rows.some(x => x[2]);
-    s += any ? '<ul class="wmrdl">' + rows.filter(x => x[2]).map(x => '<li><b>' + x[2] + '</b> ' + esc(x[1]) + '</li>').join('') + '</ul><p class="wmsub small">Within 25 m of the route, as mapped on OpenStreetMap. Not everything is mapped: look as you go.</p>'
+    const RI = {ladder: 'wm-stile', stile: 'fence', gate: 'wm-gate', grid: 'grid-pattern', pasture: 'wm-sheep', water: 'droplet', stream: 'ripple'};
+    s += any ? '<ul class="wmrdl ic">' + rows.filter(x => x[2]).map(x => '<li><span class="wmrdi" aria-hidden="true">' + ti(RI[x[0]], 'width="20" height="20"') + '</span><b>' + x[2] + '</b> ' + esc(x[1]) + '</li>').join('') + '</ul><p class="wmsub small">Within 25 m of the route, as mapped on OpenStreetMap. Not everything is mapped: look as you go.</p>'
       : '<p class="wmsub">Not on the map yet: OpenStreetMap shows no stiles, gates or water within 25 m of this route.</p>';
   }
   return s + '<p class="wmsub small">Dogs on a short lead (2 m at most) on open access land from 1 March to 31 July, and near livestock.</p></div>';
 }
+/* the three WayMark icons Tabler does not have (Joe OK'd 29 Nov), plus the Tabler ones the With a dog list uses */
+if (typeof TI === 'object'){ const A = {"wm-stile": "<path d=\"M3 15h18v5h-18z\"/><path d=\"M8 3v12\"/><path d=\"M16 3v12\"/><path d=\"M8 6h8\"/><path d=\"M8 10h8\"/><path d=\"M11 15v5\"/><path d=\"M3 17.5h8\"/><path d=\"M15 17.5h6\"/>", "wm-gate": "<path d=\"M4 4v16\"/><path d=\"M20 4v16\"/><path d=\"M4 7h16\"/><path d=\"M4 12h16\"/><path d=\"M4 17h16\"/><path d=\"M4 17l16 -10\"/>", "wm-sheep": "<path d=\"M12.00 3.20A2.91 2.91 0 0 1 16.76 4.93A2.91 2.91 0 0 1 19.29 9.32A2.91 2.91 0 0 1 18.41 14.30A2.91 2.91 0 0 1 14.53 17.55A2.91 2.91 0 0 1 9.47 17.55A2.91 2.91 0 0 1 5.59 14.30A2.91 2.91 0 0 1 4.71 9.32A2.91 2.91 0 0 1 7.24 4.93A2.91 2.91 0 0 1 12.00 3.20\"/><path d=\"M10.4 7.8h3.2a1.4 1.4 0 0 1 1.4 1.4v3.3a3 3 0 0 1 -6 0v-3.3a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M9 9.8l-2 1.6\"/><path d=\"M15 9.8l2 1.6\"/><path d=\"M9.2 19v3\"/><path d=\"M14.8 19v3\"/>", "fence": "<path d=\"M4 12v4h16v-4z\" /> <path d=\"M6 16v4h4v-4m0 -4v-6l-2 -2l-2 2v6\" /> <path d=\"M14 16v4h4v-4m0 -4v-6l-2 -2l-2 2v6\" />", "ripple": "<path d=\"M3 7c3 -2 6 -2 9 0s6 2 9 0\" /> <path d=\"M3 17c3 -2 6 -2 9 0s6 2 9 0\" /> <path d=\"M3 12c3 -2 6 -2 9 0s6 2 9 0\" />", "grid-pattern": "<path d=\"M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\"/><path d=\"M10 8v8\"/><path d=\"M14 8v8\"/><path d=\"M8 10h8\"/><path d=\"M8 14h8\"/>"}; for (const k in A) if (!TI[k]) TI[k] = A[k]; }
 async function wmRouteDogCheck(id){
   const trk = rlTrk(id); if (!trk.length) return;
   wmDogRoute[id] = 'busy'; rlPaint();
@@ -53884,6 +53889,266 @@ renderDiary = function(){
 };
 
 
+
+/* ---- T13 (C43): outlines of things you tap reach 3:1, placeholders 4.5:1, in light and dark ---- */
+var wmLnBusy = false, wmLnSet = null;
+function wmLineFix(){
+  if (!wmOn('C43') || wmLnBusy) return;
+  wmLnBusy = true;
+  try{
+    if (!wmLnSet){
+      wmLnSet = new Set(['CBC8BE','CFC9B8','DDD7C7','DDDAD1','2A5A51','2C5C52','2E4D47','204A42','24403B','26524A'].map(h => 'rgb(' + [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).join(', ') + ')'));
+      for (const v of ['--line', '--line-soft']){ const s = document.createElement('span'); s.style.cssText = 'position:absolute;border:1px solid var(' + v + ')'; document.body.appendChild(s); wmLnSet.add(getComputedStyle(s).borderTopColor); s.remove(); }
+    }
+    for (const e of document.querySelectorAll('button:not(.wmln), [role=button]:not(.wmln), label.wmghost:not(.wmln), input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.filein):not(.wmln), select:not(.wmln), textarea:not(.wmln)')){
+      const c = getComputedStyle(e);
+      if (parseFloat(c.borderTopWidth) > 0 && wmLnSet.has(c.borderTopColor)) e.classList.add('wmln');
+    }
+  }catch(err){} finally { wmLnBusy = false; }
+}
+if (wmOn('C43')){
+  wmAfter.push(wmLineFix);
+  let q2 = 0;
+  new MutationObserver(() => { if (wmLnBusy || q2) return; q2 = requestAnimationFrame(() => { q2 = 0; wmLineFix(); }); }).observe(document.body, {childList: true, subtree: true});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { wmLnSet = null; document.querySelectorAll('.wmln').forEach(e => e.classList.remove('wmln')); wmLineFix(); });
+}
+
+/* ---- C62 (stress test T20): a day finished with no signal says it is saved on this phone, then uploads by itself ---- */
+function wmCloudUp(){ try{ return typeof cloudOn === 'function' && cloudOn() && !!fbUser; }catch(e){ return false; } }
+function wmNoSignal(){ return navigator.onLine === false || syncState === 'error'; }
+function wmDayWaits(date){
+  if (!wmOn('C62') || !date || !wmCloudUp() || !wmNoSignal()) return false;
+  const since = +lastSynced || 0;
+  try{
+    if (dayPhotos(date).some(p => p && !p.up)) return true;
+    for (const r of Object.values(state.bagged)) if (r && r.date === date && (+r.t || 0) > since) return true;
+    for (const e of liveDiary()) if (e && e.date === date && (+e.t || 0) > since) return true;
+    const w = (wmDayx().who || {})[date]; if (w && (+w.t || 0) > since) return true;
+  }catch(e){}
+  return false;
+}
+function wmWaitBox(){
+  return '<div class="wmwaitbox" role="status">' + ti('cloud', 'width="22" height="22"') + '<div><b>Saved on this phone</b><span>No signal up here. It uploads by itself when you have signal again.</span></div></div>';
+}
+var wmPD62 = wmPaintDay;
+wmPaintDay = function(){
+  const r = wmPD62.apply(this, arguments);
+  try{
+    if (wmOn('C62') && wmDayWaits(wmDayD)){
+      const sub = document.querySelector('#wmp1pg .wmjday .wmjsub') || document.querySelector('#wmp1pg .wmjday .wmjt1');
+      if (sub && !document.querySelector('#wmp1pg .wmwaitbox')) sub.insertAdjacentHTML('afterend', wmWaitBox());
+    }
+  }catch(e){}
+  return r;
+};
+wmAfter.push(() => {
+  if (!wmOn('C62')) return;
+  for (const a of document.querySelectorAll('.dday[data-jday]')){
+    const d = a.dataset.jday, has = a.querySelector('.wmwaitdot'), w = wmDayWaits(d);
+    if (w && !has){ const at = a.querySelector('.ddate') || a.firstElementChild; if (at) at.insertAdjacentHTML('beforeend', '<span class="wmwaitdot" title="Waiting to upload" aria-label="Waiting to upload">' + ti('cloud', 'width="16" height="16"') + '</span>'); }
+    else if (!w && has) has.remove();
+  }
+});
+var wmWasOff = false;
+function wmWaitRepaint(){ try{ render(); }catch(e){} try{ if (wmPg === 'day') wmPaintDay(); }catch(e){} }
+if (wmOn('C62')){
+  addEventListener('offline', () => { wmWasOff = true; wmWaitRepaint(); });
+  addEventListener('online', () => { if (wmCloudUp()) scheduleSync(300); });
+  var wmFS62 = fbSync;
+  fbSync = async function(){
+    if (syncState === 'error' || navigator.onLine === false) wmWasOff = true;
+    const off = wmWasOff && navigator.onLine !== false;
+    const before = off ? diaryDays().slice(0, 60).filter(d => { const s = syncState; syncState = 'error'; const w = wmDayWaits(d.date); syncState = s; return w; }) : [];
+    const r = await wmFS62.apply(this, arguments);
+    try{
+      if (off && syncState !== 'error' && navigator.onLine !== false){
+        wmWasOff = false;
+        if (before.length) toast(before.length === 1 ? wmDayTitle(before[0]) + ' is uploaded' : before.length + ' days are uploaded');
+        wmWaitRepaint();
+      }
+    }catch(e){}
+    return r;
+  };
+}
+
+/* ---- C63 (stress test T18): two walkers on one walk, one post. Off until v456 is live (needs two signed-in accounts) ---- */
+var wmWhoLinks = {};
+var wmWO63 = wmWhoOpen;
+wmWhoOpen = function(date){
+  const had = (wmDayx().who || {})[date];
+  wmWhoLinks = had && had.links ? Object.assign({}, had.links) : {};
+  return wmWO63.apply(this, arguments);
+};
+function wmFriends63(){ try{ return (typeof allFriends === 'function' && fbUser ? allFriends() : []).filter(f => f && f.uid && f.name).slice(0, 12); }catch(e){ return []; } }
+var wmWP63 = wmWhoPaint;
+wmWhoPaint = function(){
+  const r = wmWP63.apply(this, arguments);
+  if (!wmOn('C63')) return r;
+  const fs = wmFriends63(); if (!fs.length) return r;
+  const linked = new Set(Object.values(wmWhoLinks));
+  const box = document.querySelector('.wmppl'); if (!box) return r;
+  box.insertAdjacentHTML('afterend', '<p class="wmeyebrow dark">On WayMark</p><div class="wmdaychips wmwhofr">' + fs.map(f => { const on = linked.has(f.uid);
+    return '<button class="wmchip sm' + (on ? ' on' : '') + '" data-p8="whofriend" data-uid="' + esc(f.uid) + '" data-n="' + esc(firstName(f.name)) + '" aria-pressed="' + on + '">' + (on ? ti('check') : '') + esc(firstName(f.name)) + '</button>'; }).join('') + '</div>' +
+    '<p class="wmsub small">Pick someone on WayMark and you can share the day as one post for you both.</p>');
+  return r;
+};
+var wmWS63 = wmWhoSave;
+wmWhoSave = function(){
+  const r = wmWS63.apply(this, arguments);
+  if (!wmOn('C63')) return r;
+  try{
+    const x = wmDayx(), w = (x.who || {})[wmWhoDate]; if (!w) return r;
+    const keep = {}; for (const [n, u] of Object.entries(wmWhoLinks)) if ((w.people || []).includes(n)) keep[n] = u;
+    w.links = keep; wmSaveDayx(x);
+  }catch(e){}
+  return r;
+};
+/* Share the day: "Sam was with you" */
+function wmHillsMeet(a, b){ const A = new Set((a || []).map(hillIdent)); return (b || []).some(k => A.has(hillIdent(k))); }
+function wmTheirPost(uid, date, hills){ try{ return (feed || []).find(q => q.uid === uid && q.date === date && (q.kind === 'summit' || q.kind === 'diary') && wmHillsMeet(q.hills, hills)) || null; }catch(e){ return null; } }
+var wmSDS63 = wmShareDay;
+wmShareDay = function(date){
+  const r = wmSDS63.apply(this, arguments);
+  if (wmOn('C63') && wmSD){
+    const w = (wmDayx().who || {})[wmSD.date] || {};
+    const fs = Object.entries(w.links || {}).filter(([n]) => (w.people || []).includes(n)).map(([n, u]) => ({name: n, uid: u}));
+    wmSD.with = fs; wmSD.together = fs.length > 0;
+    if (fs.length) wmSDPaint();
+  }
+  return r;
+};
+var wmSDP63 = wmSDPaint;
+wmSDPaint = function(){
+  const r = wmSDP63.apply(this, arguments);
+  if (!wmOn('C63') || !wmSD || !(wmSD.with || []).length) return r;
+  const fs = wmSD.with, nm = fs.map(f => f.name).join(' and '), one = fs.length === 1;
+  const done = fs.map(f => wmTheirPost(f.uid, wmSD.date, wmSD.hills)).filter(Boolean);
+  const me = niceName(myName ? myName() : 'You') || 'You';
+  const avs = '<span class="wmtogav">' + avatarHTML(typeof myAvatar === 'function' ? myAvatar() : '', me, 'sm', fbUser && fbUser.uid) + fs.slice(0, 2).map(f => avatarHTML((personCache[f.uid] || {}).av || '', f.name, 'sm', f.uid)).join('') + '</span>';
+  const card = '<div class="wmtog">' + avs + '<div><b>' + esc(nm) + (one ? ' was' : ' were') + ' with you</b><span>' +
+    (done.length ? esc(nm) + ' posted this day already. Yours shows on that post as "' + esc(me) + ' was there too", not as a second post.'
+      : esc(nm) + (one ? ' is' : ' are') + ' on WayMark too. One post for ' + (one ? 'the two of you' : 'all of you') + ', so the feed does not show the day twice.') + '</span></div></div>' +
+    '<div class="wmseg3 wmtogseg" role="group" aria-label="One post or your own">' +
+      '<button data-p8="sdtog" data-v="1" aria-pressed="' + !!wmSD.together + '">' + (done.length ? 'Join ' + esc(fs[0].name) + '’s post' : 'Post together') + '</button>' +
+      '<button data-p8="sdtog" data-v="0" aria-pressed="' + !wmSD.together + '">Just me</button></div>';
+  const h = document.querySelector('.wmsheet .wmp1sh, #wmsheet .wmp1sh') || document.querySelector('.wmp1sh');
+  if (h && !document.querySelector('.wmtog')) h.insertAdjacentHTML('afterend', card);
+  return r;
+};
+var wmCP63 = createPost;
+createPost = async function(o){
+  const tog = wmOn('C63') && wmSD && wmSD.together && (wmSD.with || []).length && o && (o.kind === 'summit' || o.kind === 'diary');
+  if (tog) o = Object.assign({}, o, {tags: [...new Set([...(o.tags || []), ...wmSD.with.map(f => f.uid)])]});
+  const post = await wmCP63.call(this, o);
+  if (tog && post){
+    for (const f of wmSD.with){ try{ notify(f.uid, 'tw_' + post.id, {type: 'mention', together: 1, post: post.id, text: postSnip(post)}); }catch(e){} }
+  }
+  return post;
+};
+var wmNL63 = noteLine;
+noteLine = function(n, count){
+  if (wmOn('C63') && n && n.type === 'mention' && n.together) return '<b>' + esc(firstName(n.name)) + '</b> posted your day out together' + (n.text ? ': <i>' + esc(n.text) + '</i>' : '');
+  return wmNL63.apply(this, arguments);
+};
+/* the feed shows one post for one day out: yours first, otherwise the first one posted */
+var wmDF63 = dedupeFeed;
+dedupeFeed = function(list){
+  const out = wmDF63.apply(this, arguments);
+  if (!wmOn('C63')) return out;
+  try{
+    const me = fbUser && fbUser.uid, days = out.filter(p => (p.kind === 'summit' || p.kind === 'diary') && p.date && (p.hills || []).length);
+    const hide = new Set();
+    for (const a of days) for (const b of days){
+      if (a === b || a.uid === b.uid || hide.has(a.id) || hide.has(b.id) || a.date !== b.date || !wmHillsMeet(a.hills, b.hills)) continue;
+      const linked = (a.tags || []).includes(b.uid) || (b.tags || []).includes(a.uid); if (!linked) continue;
+      const keep = a.uid === me ? a : b.uid === me ? b : ((a.t || 0) <= (b.t || 0) ? a : b), drop = keep === a ? b : a;
+      hide.add(drop.id);
+      if (!(keep.tags || []).includes(drop.uid)) keep._too = [...new Set([...(keep._too || []), niceName(drop.name) || 'Someone'])];
+    }
+    return hide.size ? out.filter(p => !hide.has(p.id)) : out;
+  }catch(e){ return out; }
+};
+var wmPH63 = postHTML;
+postHTML = function(p){
+  let s = wmPH63.apply(this, arguments);
+  if (wmOn('C63') && p && p._too && p._too.length){
+    const line = ' · ' + esc(p._too.join(' and ')) + (p._too.length > 1 ? ' were' : ' was') + ' there too';
+    s = s.replace('<span>' + esc(whenAgo(p.t)), '<span>' + esc(whenAgo(p.t)) + line);
+  }
+  return s;
+};
+
+/* ---- C64 (stress test T19): the day extras (names, who came, Up There, Note to Self, splits) go in your account,
+   so a second phone gets them and a restore keeps them. A deleted one stays deleted (a dated "gone" mark). ---- */
+const WM_DX_MAPS = ['splits', 'one', 'unknown', 'who', 'finished', 'names', 'up', 'self'];
+function wmDxGone(prev, next){
+  const g = Object.assign({}, prev.gone || {}, next.gone || {}), now0 = Date.now();
+  for (const m of WM_DX_MAPS){
+    const a = prev[m] || {}, b = next[m] || {}; g[m] = Object.assign({}, g[m] || {});
+    for (const k of Object.keys(a)) if (!(k in b)) g[m][k] = now0;
+    for (const k of Object.keys(b)) if (g[m][k] && !(k in a)) delete g[m][k];
+    if (!Object.keys(g[m]).length) delete g[m];
+  }
+  return g;
+}
+var wmSDX64 = wmSaveDayx;
+wmSaveDayx = function(x){
+  if (wmOn('C64')){ try{ const prev = wmDayx(); x.gone = wmDxGone(prev, x); const now0 = Date.now(), et = Object.assign({}, prev.et || {}, x.et || {});
+    for (const m of WM_DX_MAPS){ const a = prev[m] || {}, b = x[m] || {}; et[m] = Object.assign({}, et[m] || {});
+      for (const k of Object.keys(b)) if (!(k in a) || JSON.stringify(a[k]) !== JSON.stringify(b[k])) et[m][k] = now0;
+      for (const k of Object.keys(et[m])) if (!(k in b)) delete et[m][k]; }
+    x.et = et; }catch(e){} }
+  return wmSDX64.apply(this, arguments);
+};
+function wmDxMerge(a, b){
+  a = a || {}; b = b || {};
+  const at = +a.t || 0, bt = +b.t || 0, newer = bt > at ? b : a, older = newer === a ? b : a;
+  const out = {t: Math.max(at, bt)}, gone = {};
+  for (const m of WM_DX_MAPS){ const ga = (a.gone || {})[m] || {}, gb = (b.gone || {})[m] || {}; const gm = {};
+    for (const k of new Set([...Object.keys(ga), ...Object.keys(gb)])) gm[k] = Math.max(+ga[k] || 0, +gb[k] || 0);
+    if (Object.keys(gm).length) gone[m] = gm; }
+  const et = {};
+  for (const m of WM_DX_MAPS){
+    const A = newer[m] || {}, B = older[m] || {}, o = {}, tN = newer === a ? at : bt, tO = newer === a ? bt : at;
+    const eA = ((newer.et || {})[m]) || {}, eB = ((older.et || {})[m]) || {}; et[m] = {};
+    const when = (v, e, k, t0) => (v && typeof v === 'object' && +v.t) || +e[k] || t0;
+    for (const k of new Set([...Object.keys(A), ...Object.keys(B)])){
+      let v, vt;
+      if (!(k in B)){ v = A[k]; vt = when(A[k], eA, k, tN); }
+      else if (!(k in A)){ v = B[k]; vt = when(B[k], eB, k, tO); }
+      else { const ta = when(A[k], eA, k, tN), tb = when(B[k], eB, k, tO); v = tb > ta ? B[k] : A[k]; vt = Math.max(ta, tb); }
+      if (gone[m] && gone[m][k] && gone[m][k] >= vt) continue;
+      o[k] = v; et[m][k] = vt;
+    }
+    out[m] = o;
+  }
+  out.et = et;
+  out.gone = gone;
+  for (const k of Object.keys(newer)) if (!(k in out) && k !== 'gone' && k !== 'et') out[k] = newer[k];
+  return out;
+}
+function wmDxLocal(x){ try{ __wmLS.setItem(WM_DAYX_KEY, JSON.stringify(x)); }catch(e){} }
+if (wmOn('C64')){
+  var wmPull64 = fbPull;
+  fbPull = async function(){
+    const r = await wmPull64.apply(this, arguments);
+    try{
+      const s = await FB.getDoc(userRef());
+      const d = s && s.exists() ? (s.data() || {}) : {};
+      if (typeof d.dayx === 'string' && d.dayx){ const remote = JSON.parse(d.dayx); wmDxLocal(wmDxMerge(wmDayx(), remote)); }
+    }catch(e){}
+    return r;
+  };
+  var wmPush64 = fbPush;
+  fbPush = async function(){
+    const r = await wmPush64.apply(this, arguments);
+    try{
+      const j = JSON.stringify(wmDayx());
+      if (j.length < 300000) await FB.setDoc(userRef(), {dayx: j}, {merge: true});
+    }catch(e){}
+    return r;
+  };
+}
 /* ---- C61: one back button everywhere: orange arrow + the name of the page it goes back to ---- */
 function wmUnder(t, pv, wj){
   t = t || tab; pv = pv === undefined ? ui.patchView : pv;
@@ -53900,7 +54165,7 @@ function wmUnder(t, pv, wj){
   }
   return 'Home';
 }
-const WM_BK = '.wmp1back,.wmback,.hlback,.rlback,.hkback,.jback,.backbtn,.pvback,.lsback,.dcback,.pineback[data-act=closefriend],.cvback,.setback';
+const WM_BK = '.wmp1back,.wmback,.hlback,.rlback,.hkback,.jback,.backbtn,.pvback,.lsback,.dcback,.pineback[data-act=closefriend],.cvback,.setback,.bcback';
 function wmBackName(e){
   const a = e.dataset.act || '', t = e.textContent.replace(/\s+/g, ' ').replace(/^[←‹<]\s*/, '').trim();
   if (e.matches('[data-p8=youclose]')){ const f = wmYouFrom || {tab: 'd'}; return wmUnder(f.tab, f.pv, f.wj); }
@@ -53910,6 +54175,7 @@ function wmBackName(e){
   if (a === 'sumback') return 'Home';
   if (e.matches('[data-p4=jv]')) return 'Your Journal';
   if (a === 'setback') return 'Settings';
+  if (e.matches('.bcback')) return ({chatplus: 'Add'})[a] || 'Back';
   if (/^Back to compare$/i.test(t)) return 'Compare';
   if (/^Back to the map$/i.test(t)) return 'Map';
   if (/^Back to list$/i.test(t)) return 'List';
@@ -53949,6 +54215,8 @@ document.addEventListener('click', async e => {
   if (a === 'dfx'){ wmDFClose(); return; }
   if (a === 'dfuse'){ wmDFSave(); return; }
   if (a === 'dfrot'){ if (wmDF){ wmDF.r = (wmDF.r + 90) % 360; wmDF.x = 0; wmDF.y = 0; wmDFPaint(); } return; }
+  if (a === 'whofriend'){ const u = b.dataset.uid, n = b.dataset.n; if (Object.values(wmWhoLinks).includes(u)){ for (const k of Object.keys(wmWhoLinks)) if (wmWhoLinks[k] === u){ delete wmWhoLinks[k]; wmWhoNames = wmWhoNames.filter(x => x !== k); } } else { wmWhoLinks[n] = u; if (!wmWhoNames.includes(n)) wmWhoNames.push(n); } wmWhoPaint(); return; }
+  if (a === 'sdtog'){ if (wmSD){ wmSD.together = v === '1'; const t0 = document.getElementById('wmsdtx'); if (t0) wmSD.text = t0.value; wmSDPaint(); } return; }
   if (a === 'dfchange'){ const f = wmDF; if (!f) return; const k = f.kind; wmDFClose(); wmDogPick(k); return; }
   if (a === 'dfedit'){ const f = wmDF; if (!f) return; const k = f.kind, r = f.ref; wmDFClose(); wmDogEdit(k, r); return; }
   if (a === 'dppick'){ wmDogPick(v); return; }
@@ -54190,6 +54458,22 @@ html.wmc61 .wmbk .wmbkt{white-space:nowrap;overflow:hidden;text-overflow:ellipsi
 html.wmc61 .wmbk.onphoto{background:rgba(14,26,23,.55)!important;color:#fff!important;padding:0 14px 0 10px!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 html.wmc61 .wmbk::after{display:none!important}
 html.wmc61 .wmbk[hidden]{display:none!important}
+html.wmc61 .wmbk.bcback{right:auto!important;left:6px!important;top:8px!important}
+html.wmc61 .bcsheet.hasback .bcsheettitle{padding:0}
+html.wmc43 .wmln{border-color:color-mix(in srgb, var(--ink) 52%, var(--ground))!important}
+html.wmc43 input::placeholder,html.wmc43 textarea::placeholder{color:color-mix(in srgb, currentColor 68%, transparent)!important;opacity:1}
+.wmwaitbox{display:flex;gap:10px;align-items:flex-start;margin:12px 0 22px;padding:10px 12px;border-radius:12px;background:var(--raise);border:1.5px dashed color-mix(in srgb, var(--ink) 45%, var(--ground));color:var(--ink)}
+.wmwaitbox svg{flex:none;color:var(--ink-2);margin-top:1px}.wmwaitbox b{display:block;font:600 15px var(--font-ui)}.wmwaitbox span{display:block;font-size:13.5px;color:var(--ink-2);line-height:1.4}
+.wmwaitdot{display:inline-flex;vertical-align:middle;margin-left:6px;color:var(--ink-2)}
+/* Joe: more room between the top switch and the first thing under it */
+#main nav.wmtabs{margin-bottom:18px!important}
+html.wmc43 #main nav.wmtabs{margin-bottom:13px!important}
+.wmtog{display:flex;gap:12px;align-items:center;margin:4px 0 10px;padding:12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.wmtog>div>b{display:block;font:600 15px var(--font-ui)}.wmtog>div>span{display:block;font-size:13px;color:var(--ink-2);line-height:1.4}
+.wmtogav{display:flex;flex:none}.wmtogav>*{margin-left:-10px;border:2px solid var(--raise);border-radius:50%}.wmtogav>*:first-child{margin-left:0}
+.wmtogseg{margin-bottom:12px}
+.wmrdl.ic{list-style:none;padding:0;margin:8px 0}.wmrdl.ic li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.wmrdl.ic li:last-child{border-bottom:0}
+.wmrdi{width:36px;height:36px;flex:none;border-radius:10px;background:var(--raise);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}.wmrdl.ic b{min-width:20px}
 `;
   document.head.appendChild(st);
 })();
