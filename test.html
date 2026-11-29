@@ -11906,16 +11906,16 @@ var WM_CHANGES = [
  ['C39','Profile background: map contours'],['C40','Editor wherever you add a photo'],['C41','Stickers in messages'],
  ['C42','Km or miles, metres or feet everywhere'],['C43','Text size, taps, outlines'],['C44','Six short animations'],
  ['C45','Several photos at once'],['C46','Hill page ⋯ menu'],['C47','Long names shrink, then cut'],['C48','I walk with a dog switch'],
- ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)'],['C61','Back buttons: one look, says where it goes (28 Nov)'],['C62','No signal: a day says it is saved on this phone, then uploads by itself (29 Nov)'],['C63','Two walkers on one walk: one post (29 Nov, off until v456)'],['C64','Day out extras kept in your account, so a second phone gets them (29 Nov)']
+ ['C49','Dog tagging once a day'],['C50','Dog on the summit card'],['C51','Route: With a dog tab'],['C52','Share a dog page'],['C53','Journal day as a diary page (28 Nov)'],['C54','The switch is the title (28 Nov)'],['C55','Every action is orange (28 Nov)'],['C60','Journal: the live list with Add, All / To finish at the top (28 Nov)'],['C59','Dog photos: reframe any time, see in place, pick from their photos, light and warmth, photo editor with no stamp, tap the photo to change it, photos from days they came (28 Nov)'],['C58','On a hill: plain messages when it cannot help (28 Nov)'],['C57','Your Patches as board screen 11, one row of menus (28 Nov)'],['C56','Summits: All lists in one place, and the areas row shows there is more (28 Nov)'],['C61','Back buttons: one look, says where it goes (28 Nov)'],['C62','No signal: a day says it is saved on this phone, then uploads by itself (29 Nov)'],['C63','Two walkers on one walk: one post (29 Nov, off until v456)'],['C64','Day out extras kept in your account, so a second phone gets them (29 Nov)'],['C65','Your Summits map: pins close together join into one numbered circle (29 Nov)'],['C66','Journal day: put away the parts you never fill in (29 Nov)'],['C67','Your journal, your way: paper, photo looks, polaroid Photos tab, writing help with that day weather (29 Nov)'],['C68','Journal: tops map until a route is added']
 ];
 /* Built so far. Only these do anything when switched on. */
-var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1, C61:1, C62:1, C63:1, C64:1};
+var WM_BUILT = {C8:1, C9:1, C25:1, C2:1, C4:1, C5:1, C7:1, C37:1, C46:1, C10:1, C11:1, C12:1, C16:1, C44:1, C49:1, C14:1, C34:1, C40:1, C45:1, C47:1, C17:1, C18:1, C19:1, C20:1, C39:1, C41:1, C50:1, C52:1, C1:1, C35:1, C36:1, C15:1, C24:1, C48:1, C23:1, C26:1, C29:1, C30:1, C27:1, C28:1, C31:1, C32:1, C42:1, C43:1, C6:1, C22:1, C38:1, C51:1, C53:1, C54:1, C55:1, C56:1, C57:1, C58:1, C59:1, C60:1, C61:1, C62:1, C63:1, C64:1, C65:1, C66:1, C67:1, C68:1};
 var WM_SW_KEY = 'waymark.switches';
 var WM_TEST_COPY = !!window.__wmTest;
 function wmSwitches(){
   try{ var o = JSON.parse(__wmLS.getItem(WM_SW_KEY) || 'null'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; }
 }
-var WM_START_OFF = {C63: 1};   /* needs two signed-in accounts: switch on from the test panel */
+var WM_START_OFF = {C63: 1};   /* Joe signed off 29 Nov: C63 goes ON in v456 */   /* needs two signed-in accounts: switch on from the test panel */
 function wmOn(id){
   if (!WM_BUILT[id]) return false;
   var o = wmSwitches();
@@ -52060,6 +52060,7 @@ function wmDayMore(){
   wmSheet('<h2 class="wmp1sh">' + esc(prettyDate(wmDayD)) + '</h2><div class="wmmenu">' +
     wmMenuRow('calendar', 'Change the date', 'Moves every hill and the entry of this day out', 'data-p4="daydate"') +
     wmMenuRow('pencil', 'Edit', 'The name and the words', 'data-p4="dayedit"') +
+    (wmOn('C67') ? wmMenuRow('settings', 'Your journal, your way', 'Paper, photos, writing, which parts show', 'data-p8="jsopen"') : '') +
     wmMenuRow('trash', 'Delete this day out', 'Asks first. Hills stay marked if climbed on another day', 'data-p4="daydel"', 'warn') + '</div>');
 }
 async function wmDayDate(){
@@ -52086,8 +52087,8 @@ function wmAddOpen(){
     wmMenuRow('search', 'Mark a hill', 'Search, or I am on a hill', 'data-p4="addmark"') +
     wmMenuRow('list-check', 'From a list', 'Tick the ones you have done', 'data-p4="addlist"') +
     '<label class="wmmrow"><span class="wmmic">' + ti('photo') + '</span><span><b>From photos</b><small>Finds summits in them</small></span><input type="file" accept="image/*" multiple data-act="impfiles" class="filein"></label>' +
-    (strava ? wmMenuRow('route', 'From Strava', 'Your saved walks', 'data-p4="addstrava"') + '<div class="wmstrava">' + (typeof stravaPowered === 'function' ? stravaPowered() : '') + '</div>'
-      : wmOn('C14') ? wmMenuRow('route', 'From Strava', window.__wmTest ? 'Not in the test copy. On the live app this brings in your saved walks' : 'Strava is not set up right now', 'data-p4="addstravaoff"') : '') +
+    (strava || wmOn('C14') ? wmMenuRow('route', 'From Strava', strava ? 'Your saved walks' : window.__wmTest ? 'Not in the test copy. On the live app this brings in your saved walks' : 'Strava is not set up right now', 'data-p4="' + (strava ? 'addstrava' : 'addstravaoff') + '"')
+      .replace(/<\/small>/, '</small><span class="wmstvin">' + (typeof stravaPowered === 'function' ? stravaPowered() : '') + '</span>') : '') +
     '</div><p class="wmeyebrow dark">Make something</p><div class="wmaddmake"><button class="wmghost" data-p4="addnote">' + ti('pencil') + 'Write a note</button>' +
     '<button class="wmghost" data-p4="addcard">' + ti('camera') + 'Summit card</button></div>');
 }
@@ -52454,10 +52455,23 @@ function wmStickerPanel(){
   if (wmStkTab === 'patches') items = got.map(p => [ED_PF + (p.art || p.id) + '.webp', String(p.label || '').replace(/&middot;/g, '·')]);
   if (wmStkTab === 'cut') items = (typeof edCutList === 'function' ? edCutList() : []).map(c => [c.url || c.thumb, 'Cut-out']);
   el.innerHTML = '<div class="wmstktabs" role="tablist">' + tabs.map(([k, t]) => '<button role="tab" aria-selected="' + (wmStkTab === k) + '" data-p5="stktab" data-v="' + k + '">' + t + '</button>').join('') + '</div>' +
-    '<div class="wmstkgrid">' + (items.length ? items.map(([u, t]) => '<button data-p5="stk" data-v="' + esc(u) + '" aria-label="Send ' + esc(t) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>').join('')
+    '<div class="wmstkgrid">' + (items.length ? items.map(([u, t]) => '<button data-p5="stk" data-v="' + esc(u) + '" data-n="' + esc(t) + '" aria-label="Send ' + esc(t) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>').join('')
       : '<p class="wmsub">' + (wmStkTab === 'hills' ? 'Plates come with the hills you mark.' : wmStkTab === 'cut' ? 'Cut-outs you make in the editor show here.' : 'Patches you earn show here.') + '</p>') + '</div>';
   el.hidden = false;
 }
+/* a sticker is sent as a photo; it keeps its name so a screen reader says "Sticker: Uphill only" (stress test T16) */
+var wmStkName = '';
+var wmSM16 = sendMsg;
+sendMsg = function(data, lastText){
+  if (wmStkName && data && data.kind === 'photo'){ data = Object.assign({}, data, {stk: String(wmStkName).slice(0, 60)}); lastText = 'Sent a sticker'; wmStkName = ''; }
+  return wmSM16.call(this, data, lastText);
+};
+var wmMB16 = msgBubble;
+msgBubble = function(m){
+  let s = wmMB16.apply(this, arguments);
+  if (m && m.kind === 'photo' && m.stk) s = s.replace(/alt="Photo from [^"]*"/, 'alt="Sticker: ' + esc(m.stk) + '"');
+  return s;
+};
 async function wmSendSticker(url){
   try{
     const b = await (await fetch(url)).blob();
@@ -52466,7 +52480,8 @@ async function wmSendSticker(url){
     const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
     inp.dispatchEvent(new Event('change', {bubbles: true}));
     const el = document.getElementById('wmstk'); if (el) el.hidden = true;
-  }catch(e){ toast('That sticker would not send.'); }
+  }catch(e){ wmStkName = ''; toast('That sticker would not send.'); }
+  setTimeout(() => { wmStkName = ''; }, 30000);
 }
 function wmStkButton(){
   if (!wmOn('C41')) return;
@@ -52523,7 +52538,7 @@ document.addEventListener('click', async e => {
   if (a === 'sdgo'){ wmSDGo(); return; }
   if (a === 'stkopen'){ wmStickerPanel(); return; }
   if (a === 'stktab'){ wmStkTab = v; const el = document.getElementById('wmstk'); if (el) el.hidden = true; wmStickerPanel(); return; }
-  if (a === 'stk'){ wmSendSticker(v); return; }
+  if (a === 'stk'){ wmStkName = b.dataset.n || ''; wmSendSticker(v); return; }
   if (a === 'dogcopy'){ if (!wmCanPost()){ wmNoCloud('copies a link to the dog’s page'); return; } try{ await navigator.clipboard.writeText(location.origin + '/?dog=' + encodeURIComponent(v)); toast('Link copied.'); }catch(err){ toast('Could not copy the link.'); } return; }
   if (a === 'dogyear'){ const t = document.createElement('button'); t.dataset.act = 'dogyear'; t.dataset.v = v; t.hidden = true; document.body.appendChild(t); t.click(); t.remove(); return; }
 });
@@ -52664,7 +52679,7 @@ function wmHeroHTML(style, ph, mini){
     '<p class="wmheye">' + (style === 'last' ? 'Your last summit' : 'Your summits') + '</p>' +
     (mini ? '' : adj ? '<span class="wmhadjhint">' + ti('arrows-vertical') + 'Drag the photo up or down</span><button class="wmhadj on" data-p6="adjdone">Done</button>'
       : wmOn('C35') ? '<button class="wmhadj" data-p6="adjust">Adjust</button>' : '') +
-    (style === 'chip' ? '<span class="wmhchip">' + n + ' marked</span>' : '<h1 class="wmhbig' + (style === 'hand' ? ' hand' : '') + '">' + esc(big) + '</h1>') +
+    (style === 'chip' ? '<span class="wmhchip">' + n + ' marked</span>' : '<h1 class="wmhbig' + (style === 'hand' ? ' hand' : '') + (style !== 'hand' && style !== 'last' ? ' two' : '') + '">' + (style !== 'hand' && style !== 'last' ? esc(n.toLocaleString('en-GB') + (n === 1 ? ' hill' : ' hills')) + ' <br>marked' : esc(big)) + '</h1>') +
     (style === 'band' ? '' : '<div class="wmhfigs">' + figs + ti('chevron-right') + '</div>') + '</div>' +
     (style === 'band' ? '<div class="wmhband">' + figs + '</div>' : '');
 }
@@ -52866,6 +52881,7 @@ document.addEventListener('click', e => {
 .wmheye{margin:0;font:700 12px var(--font-data);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
 .wmhadj{position:absolute!important;right:12px;top:10px;z-index:2!important;min-height:36px;padding:0 12px;border-radius:18px;border:0;background:rgba(10,25,22,.55);color:#fff;font:700 13px var(--font-ui);cursor:pointer}
 .wmhbig{margin:4px 0 auto;padding-right:58px;font:400 clamp(30px,9vw,40px)/1 var(--font-display);text-transform:uppercase;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.35);overflow-wrap:anywhere}
+.wmhbig.two{font-size:clamp(40px,12.5vw,54px);line-height:.95}
 .wmhbig.hand{font:400 clamp(34px,10vw,46px)/1 var(--font-script);text-transform:none}
 .wmhchip{align-self:flex-start;margin:auto 0 0;padding:6px 12px;border-radius:14px;background:rgba(246,239,228,.95);color:#14332D;font:700 14px var(--font-ui)}
 .wmhfigs{display:flex;align-items:flex-end;gap:18px;margin-top:auto;padding-top:40px;pointer-events:none}.wmhfigs>svg{margin-left:auto;width:20px;height:20px}
@@ -53261,6 +53277,27 @@ function wmWalkMapSVG(trk, dayKeys, routeKeys){
     (bar < W - 40 ? '<g transform="translate(' + (W - 14 - bar).toFixed(1) + ',' + (H - 14) + ')"><path d="M0 0H' + bar.toFixed(1) + 'M0 -4V0M' + bar.toFixed(1) + ' -4V0" class="sc"/><text x="' + (bar / 2).toFixed(1) + '" y="-6" text-anchor="middle" class="sct">1 ' + (useMi ? 'mile' : 'km') + '</text></g>' : '') +
     '<text x="12" y="' + (H - 12) + '" class="key">● marked that day  ○ on the route</text></svg>';
 }
+var wmRtDr = false;   /* the Add route drawer under the tops map, while reading */
+/* no route yet: the day's tops pinned on their own, with the other hills round them faint. A route added later replaces this */
+function wmPeaksMapSVG(dayKeys){
+  const tops = [...new Set(dayKeys)].map(k => BY_KEY[k]).filter(h => h && isFinite(h.a) && isFinite(h.o));
+  if (!tops.length) return '';
+  let a0 = Math.min(...tops.map(h => h.a)), a1 = Math.max(...tops.map(h => h.a)), o0 = Math.min(...tops.map(h => h.o)), o1 = Math.max(...tops.map(h => h.o));
+  const cos = Math.cos(a0 * Math.PI / 180), minA = 3000 / 111320, minO = minA / cos;   /* at least 3 km across */
+  if (a1 - a0 < minA){ const c = (a0 + a1) / 2; a0 = c - minA / 2; a1 = c + minA / 2; }
+  if (o1 - o0 < minO){ const c = (o0 + o1) / 2; o0 = c - minO / 2; o1 = c + minO / 2; }
+  const W = 340, H = 150, pad = 26, sx = (o1 - o0) * cos, sy = a1 - a0, sc = Math.min((W - 2 * pad) / sx, (H - 2 * pad) / sy);
+  const X = o => pad + (o - o0) * cos * sc + ((W - 2 * pad) - sx * sc) / 2, Y = a => H - pad - (a - a0) * sc - ((H - 2 * pad) - sy * sc) / 2;
+  const day = new Set(tops.map(h => h.k)), inV = h => X(h.o) > 6 && X(h.o) < W - 6 && Y(h.a) > 6 && Y(h.a) < H - 28;
+  const near = HILLS.filter(h => !day.has(h.k) && isFinite(h.a) && isFinite(h.o) && inV(h)).slice(0, 60);
+  const km = 1000 / 111320 * sc, mi = 1609.344 / 111320 * sc, useMi = unitsPref() !== 'm', bar = useMi ? mi : km;
+  return '<svg class="wmwmap wmpkmap" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Map of the tops you marked that day: ' + esc(tops.map(hillName).join(', ')) + '">' +
+    near.map(h => '<circle cx="' + X(h.o).toFixed(1) + '" cy="' + Y(h.a).toFixed(1) + '" r="3" class="nb"/>').join('') +
+    tops.map(h => '<circle cx="' + X(h.o).toFixed(1) + '" cy="' + Y(h.a).toFixed(1) + '" r="7" class="on"/>').join('') +
+    wmMapLabels(tops.map(h => ({x: X(h.o), y: Y(h.a), t: hillName(h)})), W, H) +
+    (bar < W - 40 ? '<g transform="translate(' + (W - 14 - bar).toFixed(1) + ',' + (H - 14) + ')"><path d="M0 0H' + bar.toFixed(1) + 'M0 -4V0M' + bar.toFixed(1) + ' -4V0" class="sc"/><text x="' + (bar / 2).toFixed(1) + '" y="-6" text-anchor="middle" class="sct">1 ' + (useMi ? 'mile' : 'km') + '</text></g>' : '') +
+    '<text x="12" y="' + (H - 12) + '" class="key">● marked that day  · other hills</text></svg>';
+}
 /* labels that do not sit on top of each other: try above right, above left, below right, below left */
 function wmMapLabels(pts, W, H){
   const placed = pts.map(p => ({x0: p.x - 7, x1: p.x + 7, y0: p.y - 7, y1: p.y + 7})), out = [];
@@ -53315,7 +53352,9 @@ function wmPaintDay2(){
   const x = wmDayx(), e = d.entries[0] || null;
   const who = (x.who || {})[d.date] || null, offWho = (x.whoOff || {})[d.date], offKit = (x.kitOff || {})[d.date];
   const title = wmDayTitle(d), hs = d.hills, dayKeys = hs.map(h => h.k);
-  const plan = wmDayPlan(d.date), walk = wmWalkOf(plan);
+  let plan = wmDayPlan(d.date), walk = wmWalkOf(plan);
+  const stv = (d.entries || []).map(z => z && z.strava).find(sv => sv && sv.id && Array.isArray(sv.trk) && sv.trk.length > 1);
+  if (!walk && stv){ plan = {trk: stv.trk, hills: []}; walk = {len: +stv.dist || Math.round(trackLength(stv.trk)), asc: +stv.asc || null, est: +stv.mins || 0, name: stv.name || 'Your walk', from: '', lib: false, strava: stv.id}; }
   const routeKeys = plan ? (plan.hills || []).filter(k => BY_KEY[k]) : [];
   const dogsDay = [...new Set((who ? who.dogs : hs.flatMap(h => dogsOn(h.k))))].map(dogById).filter(Boolean);
   let s = '<div class="wmp1top wmdaytop"><button class="wmp1back" data-p1="close">' + ti('arrow-left') + '<span>Journal</span></button><span style="flex:1"></span>' +
@@ -53345,15 +53384,21 @@ function wmPaintDay2(){
     const L = wmLenStr(walk.len), U = walk.asc != null ? wmUpStr(walk.asc) : null, h = Math.floor(walk.est / 60), m = Math.round(walk.est - h * 60);
     s += '<div class="wmjstats"><span><b>' + L[0] + '<small>' + L[1] + '</small></b><i>' + (plan.lib && RL_ROUTES[plan.lib] && rlRound(RL_ROUTES[plan.lib]) ? 'round' : 'walked') + '</i></span>' +
       (U ? '<span><b>' + U[0] + '<small>' + U[1] + '</small></b><i>up</i></span>' : '') + '<span><b>' + hs.length + '</b><i>' + (hs.length === 1 ? 'top' : 'tops') + '</i></span>' +
-      '<span><b>' + h + ' h ' + m + '</b><i>about</i></span></div>' +
+      '<span><b>' + h + ' h ' + m + '</b><i>' + (walk.strava ? 'moving' : 'about') + '</i></span></div>' +
       '<div class="wmjmap">' + wmWalkMapSVG(plan.trk, dayKeys, routeKeys) + wmWalkProfileSVG(plan.trk) +
-      '<div class="wmjmapf"><span>' + (walk.lib ? 'From the route library' : 'Your route') + '</span><label class="wmghost sm">Change<input type="file" accept=".gpx,application/gpx+xml" data-act="gpxnew" class="filein"></label></div></div>';
+      (walk.strava ? '<div class="wmjmapf wmjstv"><span>From Strava · <a class="wmviewstv" href="https://www.strava.com/activities/' + encodeURIComponent(walk.strava) + '" target="_blank" rel="noopener">View on Strava</a></span>' + (typeof stravaPowered === 'function' ? stravaPowered() : '') + '</div></div>'
+      : '<div class="wmjmapf"><span>' + (walk.lib ? 'From the route library' : 'Your route') + '</span><label class="wmghost sm">Change<input type="file" accept=".gpx,application/gpx+xml" data-act="gpxnew" class="filein"></label></div></div>');
   } else {
     const libs = Object.keys(RL_ROUTES).filter(id => (RL_ROUTES[id].tops || []).some(k => dayKeys.includes(k)));
-    s += '<div class="wmjaddr"><b>Add the route you walked</b><small>It draws the map, the distance and the height for this day</small><div class="wmjaddrb">' +
+    const pk = wmOn('C68') ? wmPeaksMapSVG(dayKeys) : '';
+    const dOpen = !pk || wmDayEdit || wmRtDr;
+    s += '<div class="wmjaddr' + (pk ? ' pk' : '') + (dOpen ? ' open' : '') + '">' + (pk ? '<div class="wmjmap wmjpk">' + pk + '</div>' +
+        '<button class="wmjrtbar" data-p8="rtdrawer" aria-expanded="' + dOpen + '"><span><b>No route yet</b><small>Add it to draw the line</small></span><em>' + ti('plus', 'width="16" height="16"') + 'Add route' + ti('chevron-down', 'width="16" height="16" class="wmjrtch"') + '</em></button><div class="wmjrtdr">' : '') +
+      (pk ? '<small>Your route takes the place of this map, with the line, the distance and the height</small>' : '<b>Add the route you walked</b><small>It draws the map, the distance and the height for this day</small>') + '<div class="wmjaddrb">' +
       (libs.length ? '<button data-p8="libpick">' + ti('route') + 'Library</button>' : '') +
       '<label>' + ti('file-upload') + 'GPX<input type="file" accept=".gpx,application/gpx+xml" data-act="gpxnew" class="filein"></label>' +
-      (typeof stravaCfg === 'function' && stravaCfg() ? '<button data-p4="addstrava">' + ti('route') + 'Strava</button>' : '') + '</div></div>';
+      ((typeof stravaCfg === 'function' && stravaCfg()) || wmOn('C14') ? '<span class="wmstvcol"><button data-p4="' + (typeof stravaCfg === 'function' && stravaCfg() ? 'addstrava' : 'addstravaoff') + '">' + ti('route') + 'Strava</button>' +
+        (typeof stravaPowered === 'function' ? '<span class="wmstvlogo">' + stravaPowered() + '</span>' : '') + '</span>' : '') + '</div>' + (pk ? '</div>' : '') + '</div>';
   }
   /* the tops: marked that day, then one line for the rest of the route */
   s += wmJh('The Tops') + hs.map(h => { const c = wmAscUpTo(h.k, d.date);
@@ -53877,7 +53922,8 @@ renderDiary = function(){
     const D = wmDays(), nd = D.nodate.filter(n => !wmDayx().unknown[n.k]).length;
     return top + '<div class="wmrows wmjl">' + tf.map(d => '<div class="wmjrow"><button class="wmjplus" data-p4="dayopen" data-v="' + esc(d.date) + '" data-part="' + d.part + '" aria-label="Open the day">' + ti('plus') + '</button>' +
       '<button class="wmjt" data-p4="dayopen" data-v="' + esc(d.date) + '" data-part="' + d.part + '"><i>' + esc(prettyDate(d.date)) + '</i><b>' + esc(wmDayTitle(d)) + '</b><small>Missing: ' + esc(wmMissing(d).join(' · ')) + '</small></button>' +
-      '<button class="wmmark" data-p3="finish" data-v="' + esc(d.date) + '">Finish</button></div>').join('') +
+      '<span class="wmjfb"><button class="wmmark ghost wmjdone" data-p8="findone" data-v="' + esc(d.date) + '" aria-label="Mark ' + esc(wmDayTitle(d)) + ' as done">' + ti('check', 'width="18" height="18"') + '<span>Done</span></button>' +
+      '<button class="wmmark" data-p8="finopen" data-v="' + esc(d.date) + '" data-part="' + d.part + '">Finish</button></span></div>').join('') +
       (nd ? '<div class="wmjrow"><span class="wmjplus">' + ti('calendar') + '</span><span class="wmjt"><b>' + nd + (nd === 1 ? ' hill' : ' hills') + ' with no date</b><small>Marked from a list</small></span><button class="wmmark ghost" data-p1="go" data-v="nodate">Add dates</button></div>' : '') +
       (!tf.length && !nd ? '<p class="wmempty">Nothing to finish. Every day out has its photos, words and who came.</p>' : '') + '</div>';
   }
@@ -54080,7 +54126,7 @@ postHTML = function(p){
 
 /* ---- C64 (stress test T19): the day extras (names, who came, Up There, Note to Self, splits) go in your account,
    so a second phone gets them and a restore keeps them. A deleted one stays deleted (a dated "gone" mark). ---- */
-const WM_DX_MAPS = ['splits', 'one', 'unknown', 'who', 'finished', 'names', 'up', 'self'];
+const WM_DX_MAPS = ['splits', 'one', 'unknown', 'who', 'finished', 'cleared', 'names', 'up', 'self', 'hide', 'mood', 'wx', 'cap'];
 function wmDxGone(prev, next){
   const g = Object.assign({}, prev.gone || {}, next.gone || {}), now0 = Date.now();
   for (const m of WM_DX_MAPS){
@@ -54149,6 +54195,329 @@ if (wmOn('C64')){
     return r;
   };
 }
+
+/* ---- Working on (C36), from Joe's notes 29 Nov: the chooser grouped (Your lists, by list; Patches), app ticks not the phone's blue box,
+   and an area shows its own patch (the Wainwright book) instead of letters ---- */
+function wmAreaPatch(list, area){
+  if (list !== 'wainwright') return null;
+  const art = 'book-' + String(area).replace(/^The /, '').replace(/ Fells$/, '').toLowerCase().replace(/\s+/g, '-');
+  return patches().find(x => (x.art || x.id) === art) || null;
+}
+function wmAreaBadge(list, area, cls){
+  const p = wmAreaPatch(list, area);
+  if (p) return '<span class="wmwob disc' + (cls ? ' ' + cls : '') + '"><span class="patch' + (p.got ? ' got' : '') + '">' + patchDisc(patchLite(p)) + '</span></span>';
+  return '<span class="wmwob wmwoic' + (cls ? ' ' + cls : '') + '">' + ti('mountain', 'width="22" height="22"') + '</span>';
+}
+function wmRing(pct, inner){ return '<span class="wmworing" style="--p:' + Math.max(0, Math.min(100, Math.round(pct))) + '%">' + inner + '</span>'; }
+var wmWR29 = wmWorkRow;
+wmWorkRow = function(w){
+  let s = wmWR29.apply(this, arguments);
+  if (!s || !w) return s;
+  if (w.kind === 'area'){
+    const hs = hillsIn(w.list).filter(h => regionOf(h, w.list) === w.area), d = hs.filter(h => isBagged(h.k)).length;
+    s = s.replace(/<span class="wmwob">[^<]*<\/span>/, wmRing(wmPct(d, hs.length), wmAreaBadge(w.list, w.area, 'sm')));
+  } else {
+    const p = patches().find(x => x.id === w.id);
+    if (p) s = s.replace(/<span class="wmwob disc">([\s\S]*?<\/span><\/span>)<\/span>/, (m0, inner) => wmRing(wmPct(p.have || 0, p.target || 1), '<span class="wmwob disc sm">' + inner + '</span>'));
+  }
+  return s;
+};
+/* Joe: tapping the photo on Home did nothing on his phone. The whole card now opens Your Summits, not only the clear layer over it */
+document.addEventListener('click', e => {
+  const h = e.target.closest('.wmhero2'); if (!h || h.classList.contains('adjusting') || h.closest('.wmadjmini')) return;
+  if (e.target.closest('button:not(.wmhcover), a, input, label, [data-p6]:not(.wmhcover)')) return;
+  if (e.target.closest('.wmhcover')) return;
+  tab = 'a'; ui.patchView = 'lists'; ui.wmSum = 'list'; render(); window.scrollTo({top: 0});
+});
+var wmWoSel = null, wmWoOpen = null;
+wmWorkChooser = function(){
+  const cur = wmWorkList(), key = w => w.kind === 'area' ? 'a|' + w.list + '|' + w.area : 'p|' + w.id;
+  const fresh = !document.querySelector('#wmsheet .wmwopicks');
+  if (fresh){ wmWoSel = null; wmWoOpen = null; }
+  if (!wmWoSel) wmWoSel = new Set(cur.map(key));
+  const sel = wmWoSel, full = sel.size >= 3;
+  const row = (k, badge, t, sub, bar) => { const on = sel.has(k), off = full && !on;
+    return '<button class="wmwopick' + (on ? ' on' : '') + '" data-p8="wopick" data-v="' + esc(k) + '" aria-pressed="' + on + '"' + (off ? ' aria-disabled="true"' : '') + '>' + badge +
+      '<span class="wmwot"><b>' + esc(t) + '</b><span class="wmbar"><i style="width:' + bar + '%"></i></span><small>' + esc(sub) + '</small></span>' +
+      '<span class="wmck" aria-hidden="true">' + (on ? ti('check', 'width="16" height="16"') : '') + '</span></button>'; };
+  /* every option once: areas of each list, then patches */
+  const groups = [], all = [];
+  for (const l of enabled().filter(x => x.id !== 'own')){
+    const by = {}; for (const h of hillsIn(l.id)){ const a = regionOf(h, l.id); by[a] = by[a] || {d: 0, t: 0}; by[a].t++; if (isBagged(h.k)) by[a].d++; }
+    const items = Object.entries(by).sort((p, q) => q[1].d / q[1].t - p[1].d / p[1].t).map(([a, x]) => ({k: 'a|' + l.id + '|' + a, d: x.d, t: x.t,
+      html: () => row('a|' + l.id + '|' + a, wmRing(wmPct(x.d, x.t), wmAreaBadge(l.id, a, 'sm')), wmAreaName(a), x.d + ' of ' + x.t + ' marked · ' + (x.t - x.d) + ' to go', wmPct(x.d, x.t))}));
+    groups.push({id: l.id, name: l.name, items}); all.push(...items);
+  }
+  const ps = patches().filter(p => !p.got && p.target).sort((a, b) => (b.have / b.target) - (a.have / a.target)).map(p => ({k: 'p|' + p.id, d: p.have || 0, t: p.target,
+    html: () => row('p|' + p.id, wmRing(wmPct(p.have || 0, p.target), '<span class="wmwob disc sm"><span class="patch">' + patchDisc(patchLite(p)) + '</span></span>'), String(p.label).replace(/&middot;/g, '·'), (p.have || 0) + ' of ' + p.target + ' · ' + (p.target - (p.have || 0)) + ' to go', wmPct(p.have || 0, p.target))}));
+  all.push(...ps);
+  /* nearly done: 3 or fewer to go, or 85% there, not finished */
+  const near = all.filter(x => x.d < x.t && x.d > 0 && (x.t - x.d <= 3 || x.d / x.t >= .85)).sort((a, b) => (a.t - a.d) - (b.t - b.d)).slice(0, 4);
+  if (!wmWoOpen){ wmWoOpen = new Set(); for (const g of groups) if (g.items.some(x => sel.has(x.k))) wmWoOpen.add(g.id); if (ps.some(x => sel.has(x.k))) wmWoOpen.add('__p'); }
+  const drawer = (id, icon, name, items) => { const open = wmWoOpen.has(id), n = items.filter(x => sel.has(x.k)).length;
+    return '<div class="wmwodr' + (open ? ' open' : '') + '"><button class="wmwodh" data-p8="wodrawer" data-v="' + esc(id) + '" aria-expanded="' + open + '">' + (icon ? ti(icon, 'width="18" height="18"') : '') + '<b>' + esc(name) + '</b><small>' + items.length + (n ? ' · ' + n + ' chosen' : '') + '</small>' + ti('chevron-down', 'width="20" height="20"') + '</button>' +
+      (open ? '<div class="wmwopicks">' + items.map(x => x.html()).join('') + '</div>' : '') + '</div>'; };
+  let s = '<h2 class="wmp1sh">Working on</h2><p class="wmsub">Choose up to three. <b class="wmwocount">' + sel.size + ' of 3 chosen</b></p>';
+  if (near.length) s += '<p class="wmwogrp">' + ti('flag', 'width="18" height="18"') + 'Nearly done</p><div class="wmwopicks near">' + near.map(x => x.html()).join('') + '</div>';
+  if (groups.length) s += '<p class="wmwogrp">' + ti('list-check', 'width="18" height="18"') + 'Your lists</p>' + groups.map(g => drawer(g.id, '', g.name, g.items)).join('');
+  if (ps.length) s += '<p class="wmwogrp">' + ti('patch', 'width="18" height="18"') + 'Patches</p>' + drawer('__p', '', 'Patches to earn', ps);
+  s += (full ? '<p class="wmsub small">Three chosen. Tap one to take it off, then pick another.</p>' : '') + '<button class="btn wide" data-p8="wosave2">Save</button>';
+  const old = !fresh && document.querySelector('#wmsheet .wmp1sheet'), sc = old ? old.scrollTop : 0;
+  wmSheet(s);
+  if (sc){ const sh = document.querySelector('#wmsheet .wmp1sheet'); if (sh) sh.scrollTop = sc; }
+};
+
+/* ---- patch pictures: a picture that failed to load once was hidden for a day. Joe's phone showed grey stand-ins.
+   Now a failure only sticks if the server really has no such picture; anything else tries again ---- */
+if (wmOn('C57')){
+  var wmPAG = patchArtGone;
+  patchArtGone = function(img, id){
+    const src = img && img.getAttribute('src');
+    wmPAG.apply(this, arguments);
+    if (!id || !src) return;
+    fetch(src, {method: 'HEAD', cache: 'no-store'}).then(r => { if (r.ok){ NO_ART.delete(id); noArtSave(); } }).catch(() => { NO_ART.delete(id); noArtSave(); });
+  };
+  setTimeout(async () => {
+    try{
+      noArtLoad(); let back = 0;
+      for (const id of [...NO_ART.keys()].slice(-60)){
+        try{ const r = await fetch('patches/' + id + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : ''), {method: 'HEAD', cache: 'no-store'}); if (r.ok){ NO_ART.delete(id); back++; } }catch(e){}
+      }
+      if (back){ noArtSave(); render(); }
+    }catch(e){}
+  }, 1500);
+}
+
+/* ---- C65: Your Summits map, pins close together join into one numbered circle; tap it to zoom in (Joe chose, 29 Nov) ---- */
+var wmGrpMarks = [];
+function wmPinGroup(){
+  if (!wmOn('C65') || !wmSM || !wmSMMarks.length) return;
+  wmGrpMarks.forEach(m => m.remove()); wmGrpMarks = [];
+  const R = 46, pts = wmSMMarks.map(m => { const ll = m.getLngLat(), xy = wmSM.project(ll), el = m.getElement(); el.style.display = ''; return {m, ll, xy, el, on: el.classList.contains('on')}; });
+  const used = new Set();
+  for (let i = 0; i < pts.length; i++){
+    if (used.has(i) || pts[i].on) continue;
+    const g = [i];
+    for (let j = i + 1; j < pts.length; j++){
+      if (used.has(j) || pts[j].on) continue;
+      if (Math.hypot(pts[i].xy.x - pts[j].xy.x, pts[i].xy.y - pts[j].xy.y) < R) g.push(j);
+    }
+    if (g.length < 2) continue;
+    g.forEach(k => { used.add(k); pts[k].el.style.display = 'none'; });
+    const lo = g.reduce((s, k) => s + pts[k].ll.lng, 0) / g.length, la = g.reduce((s, k) => s + pts[k].ll.lat, 0) / g.length;
+    const el = document.createElement('button');
+    el.className = 'wmpgroup';
+    el.innerHTML = '<b>' + g.length + '</b>';
+    el.onclick = ev => { ev.stopPropagation(); const b = new maplibregl.LngLatBounds(); g.forEach(k => b.extend(pts[k].ll)); wmSM.fitBounds(b, {padding: 70, maxZoom: Math.min(15, wmSM.getZoom() + 4), duration: 500}); };
+    const mk = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([lo, la]).addTo(wmSM);
+    el.setAttribute('aria-label', g.length + ' hills marked here. Tap to zoom in');
+    wmGrpMarks.push(mk);
+  }
+}
+var wmSMD65 = wmSumMapDraw;
+wmSumMapDraw = function(){
+  const r = wmSMD65.apply(this, arguments);
+  try{
+    if (wmOn('C65') && wmSM){
+      if (!wmSM.__grp){ wmSM.__grp = 1; wmSM.on('zoomend', wmPinGroup); wmSM.on('resize', wmPinGroup); }
+      wmPinGroup();
+    }
+  }catch(e){}
+  return r;
+};
+
+/* ---- Home search (Joe 29 Nov): results can be closed (✕, Escape, tap away); tapping Mark in a result works first time on a phone
+   (the tap no longer closes the keyboard first and moves the button); the orange + stays beside the search ---- */
+function wmMqClear(){ ui.mq = ''; const i = document.getElementById('mq'); if (i){ i.value = ''; i.blur(); } const r = document.getElementById('mres'); if (r) r.innerHTML = ''; wmMqX(); }
+function wmMqX(){
+  const i = document.getElementById('mq'); if (!i) return;
+  const f = i.closest('.field'); if (!f) return;
+  let x = f.querySelector('.wmmqx');
+  if (!x){ x = document.createElement('button'); x.className = 'wmmqx'; x.type = 'button'; x.dataset.p8 = 'mqclear'; x.setAttribute('aria-label', 'Clear the search'); x.innerHTML = ti('x', 'width="18" height="18"'); f.appendChild(x); }
+  x.hidden = !(i.value || '').length;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'mq') wmMqX(); }, true);
+wmAfter.push(wmMqX);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement && document.activeElement.id === 'mq'){ e.preventDefault(); wmMqClear(); } });
+document.addEventListener('pointerdown', e => {
+  const r = document.getElementById('mres'); if (!r || !r.children.length) return;
+  if (e.target.closest('#mres') && e.target.closest('button, [data-act]')){ e.preventDefault(); return; }   /* keep the keyboard put until the tap lands */
+  if (!e.target.closest('.markbar') && !e.target.closest('.sheet, #wmsheet, #mk') && (ui.mq || '').length) wmMqClear();
+}, true);
+document.addEventListener('click', e => { if (e.target.closest('#mres [data-act]')){ const i = document.getElementById('mq'); if (i) setTimeout(() => i.blur(), 0); } }, true);
+
+/* ---- C66: a journal day can put away the parts you never fill in (Joe 29 Nov). Hide one and it stays hidden on every day
+   while it is empty; a line at the bottom brings them all back. Edit always shows everything. ---- */
+const WM_JPARTS = {photos: 'Photos', words: 'Words', walk: 'The Walk', who: 'Who Came', kit: 'What I Carried'};
+function wmJHidden(){ return Object.assign({}, wmDayx().hide || {}); }
+/* repainting a day in Edit keeps what you typed but have not saved */
+var wmPDK = wmPaintDay;
+wmPaintDay = function(){
+  const ids = ['wmdayti', 'wmdaytx', 'wmjup', 'wmjself'], keep = {};
+  if (wmDayEdit) for (const id of ids){ const el = document.getElementById(id); if (el) keep[id] = el.value; }
+  const r = wmPDK.apply(this, arguments);
+  if (wmDayEdit) for (const id of Object.keys(keep)){ const el = document.getElementById(id); if (el) el.value = keep[id]; }
+  return r;
+};
+var wmPD66 = wmPaintDay;
+wmPaintDay = function(){
+  const r = wmPD66.apply(this, arguments);
+  try{
+    if (!wmOn('C66')) return r;
+    const root = document.querySelector('#wmp1pg .wmjday'); if (!root) return r;
+    const hid = wmJHidden();
+    const headOf = el => { const h = el.previousElementSibling; return h && h.classList.contains('wmjh') ? h : null; };
+    const ta = root.querySelector('#wmdaytx');
+    const parts = [
+      ['photos', root.querySelector(':scope > label.wmjghost')],
+      ['words', wmDayEdit ? (ta && !ta.value.trim() ? (root.querySelector(':scope > .wmjnote') || ta) : null) : root.querySelector(':scope > .wmjgap')],
+      ['walk', root.querySelector(':scope > .wmjaddr')],
+      ['who', root.querySelector(':scope > .wmjghost[data-p4="daywho"]')],
+      ['kit', root.querySelector(':scope > .wmjghost[data-p4="daykit"]')]
+    ];
+    for (const [k, el] of parts){
+      if (!el) continue;
+      const h = (k === 'walk' || k === 'who' || k === 'kit') ? headOf(el) : null;
+      if (!wmDayEdit){ if (hid[k]){ el.remove(); if (h) h.remove(); } continue; }
+      /* Edit only: put an empty part away, or bring it back */
+      const btn = hid[k] ? '<span class="wmjhid">Hidden on your days while empty</span><button class="wmjhide on" data-p8="junhide" data-v="' + k + '">' + ti('eye', 'width="16" height="16"') + 'Show</button>'
+        : '<button class="wmjhide" data-p8="jhide" data-v="' + k + '" aria-label="Hide ' + WM_JPARTS[k] + ' when it is empty">' + ti('eye-off', 'width="16" height="16"') + 'Hide when empty</button>';
+      el.insertAdjacentHTML('afterend', '<div class="wmjhrow">' + btn + '</div>');
+    }
+  }catch(e){}
+  return r;
+};
+if (typeof TI === 'object'){
+  if (!TI['eye-off']) TI['eye-off'] = '<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/>';
+  if (!TI['eye']) TI['eye'] = '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/>';
+}
+
+/* ---- C67: your journal, your way (Joe chose all three, 29 Nov) ----
+   Make it yours: paper, how a day's photos look (taped stays the default), how the Photos tab looks (polaroids by default),
+   handwriting, help when writing, which parts a day shows. Write with help: that day's weather on the top, "start with" lines from
+   your own day, and "in a word". Nothing has to be filled in. */
+const WM_JS_DEF = {paper: 'lined', photos: 'taped', wall: 'polaroid', hand: 1, help: 1, parts: {}};
+const WM_JS_PARTS = [['photos', 'Photos'], ['walk', 'The Walk'], ['tops', 'The Tops'], ['who', 'Who Came'], ['up', 'Up There'], ['kit', 'What I Carried'], ['self', 'Note to Self'], ['journey', 'Your Journey So Far']];
+function wmJS(){ const x = wmDayx(); const s = Object.assign({}, WM_JS_DEF, x.jstyle || {}); s.parts = Object.assign({}, (x.jstyle || {}).parts || {}); return s; }
+function wmJSSet(k, v){ const x = wmDayx(); x.jstyle = Object.assign({}, WM_JS_DEF, x.jstyle || {}); if (k.startsWith('part:')){ x.jstyle.parts = Object.assign({}, x.jstyle.parts || {}); x.jstyle.parts[k.slice(5)] = v; } else x.jstyle[k] = v; x.jstyle.t = Date.now(); wmSaveDayx(x); }
+function wmJSSheet(){
+  const s = wmJS();
+  const opt = (k, v, label, prev) => '<button class="wmjsopt' + (s[k] === v ? ' on' : '') + '" data-p8="jsset" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (s[k] === v) + '"><span class="pv ' + prev + '"></span><small>' + label + '</small></button>';
+  /* the photo looks are shown with one of your own photos */
+  let ph = null; try{ ph = typeof latestPhoto === 'function' ? latestPhoto() : null; }catch(e){}
+  const pim = ph && ph.id ? '<img data-pid="' + esc(ph.id) + '" data-up="' + (ph.up ? 1 : 0) + '" alt="">' : '<i class="noph">' + ti('photo', 'width="22" height="22"') + '</i>';
+  const popt = (v, label) => '<button class="wmjsopt' + (s.photos === v ? ' on' : '') + '" data-p8="jsset" data-k="photos" data-v="' + v + '" aria-pressed="' + (s.photos === v) + '"><span class="pv ph ph-' + v + '">' +
+    (v === 'polaroid' ? '<span class="pf">' + pim + '<em></em></span>' : pim) + (v === 'taped' ? '<img class="tp" src="' + WM_TAPE[0] + '" alt="">' : '') + '</span><small>' + label + '</small></button>';
+  const chip = (k, v, label) => '<button class="wmchip' + (String(s[k]) === String(v) ? ' on' : '') + '" data-p8="jsset" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(s[k]) === String(v)) + '">' + label + '</button>';
+  setTimeout(() => { try{ hydratePhotos(); }catch(e){} }, 0);
+  wmSheet('<h2 class="wmp1sh">Your journal, your way</h2><p class="wmsub">It changes every day in your journal. Change it back any time.</p>' +
+    '<p class="wmeyebrow dark">Paper</p><div class="wmjsgrid">' + opt('paper', 'lined', 'Lined', 'p-lined') + opt('paper', 'plain', 'Plain', 'p-plain') + opt('paper', 'squared', 'Squared', 'p-sq') + '</div>' +
+    '<p class="wmeyebrow dark">Photos on a day</p><div class="wmjsgrid">' + popt('taped', 'Taped') + popt('polaroid', 'Polaroid') + popt('clean', 'Clean') + '</div>' +
+    '<p class="wmeyebrow dark">The Photos tab</p><div class="wmchips wrap">' + chip('wall', 'polaroid', 'Polaroids') + chip('wall', 'grid', 'Grid') + '</div>' +
+    '<p class="wmeyebrow dark">Writing</p><div class="wmchips wrap">' + chip('hand', 1, 'Handwritten') + chip('hand', 0, 'Plain type') + '</div>' +
+    '<p class="wmeyebrow dark">Help when writing</p><div class="wmchips wrap">' + chip('help', 1, 'Weather and prompts') + chip('help', 0, 'Just a blank page') + '</div>' +
+    '<p class="wmeyebrow dark">Parts of a day</p><div class="wmjsparts">' + WM_JS_PARTS.map(([k, n]) => { const on = s.parts[k] !== 0;
+      return '<label class="wmjspart"><span>' + n + '</span><span class="wmsw"><input type="checkbox" data-p8="jspart" data-v="' + k + '"' + (on ? ' checked' : '') + ' aria-label="Show ' + n + '"></span></label>'; }).join('') + '</div>' +
+    '<button class="btn wide" data-p2="sheetx">Done</button>');
+}
+/* the day page: apply the style, and the help in Edit */
+function wmJSApply(){
+  const pg = document.getElementById('wmp1pg'), root = pg && pg.querySelector('.wmjday'); if (!root) return;
+  const s = wmJS();
+  pg.classList.remove('jp-plain', 'jp-squared', 'jp-dark', 'jf-polaroid', 'jf-clean', 'jt-plain');
+  if (s.paper === 'plain' || s.paper === 'squared') pg.classList.add('jp-' + s.paper);
+  if (s.photos !== 'taped') pg.classList.add('jf-' + s.photos);
+  if (!s.hand) pg.classList.add('jt-plain');
+  if (wmDayEdit) return;
+  const heads = [...root.querySelectorAll(':scope > .wmjh')];
+  const cut = (name, from) => { const h = heads.find(x => x.textContent.replace(/Hide|Change|On|Off/g, '').trim().toLowerCase().startsWith(name.toLowerCase())); if (!h) return;
+    let n = h.nextElementSibling; h.remove(); while (n && !n.classList.contains('wmjh') && !n.classList.contains('wmdayshare') && !n.classList.contains('wmjshow')){ const nx = n.nextElementSibling; n.remove(); n = nx; } };
+  for (const [k, n] of WM_JS_PARTS){
+    if (s.parts[k] !== 0) continue;
+    if (k === 'photos'){ root.querySelectorAll(':scope > .wmjph, :scope > label.wmjghost').forEach(e => { const nx = e.nextElementSibling; if (nx && nx.classList.contains('wmjhrow')) nx.remove(); e.remove(); }); continue; }
+    cut(n);
+  }
+  /* polaroid captions on a day: the hill or your own words */
+  if (s.photos === 'polaroid'){ const dd = diaryDays().find(x => x.date === wmDayD); const byId = {}; for (const ph of (dd ? dd.photos : [])) byId[ph.id] = ph;
+    root.querySelectorAll('.wmjph button[data-p]').forEach(b => { if (b.querySelector('.wmpolcap')) return; const ph = byId[b.dataset.p] || {}; const cap = (wmDayx().cap || {})[b.dataset.p] || (ph.k && BY_KEY[ph.k] ? hillName(BY_KEY[ph.k]) : '');
+      b.insertAdjacentHTML('beforeend', '<span class="wmpolcap">' + esc(cap) + '</span>'); }); }
+  /* the word of the day */
+  const mood = (wmDayx().mood || {})[wmDayD];
+  if (mood && !root.querySelector('.wmjmood')){ const sub = root.querySelector('.wmjsub'); if (sub) sub.insertAdjacentHTML('beforeend', ' <span class="wmjmood">' + esc(mood) + '</span>'); }
+}
+/* that day's weather on the summit: Open-Meteo, the forecast service for the last 90 days, the archive before that. Kept with the day. */
+async function wmDayWx(d){
+  const x = wmDayx(); if ((x.wx || {})[d.date]) return x.wx[d.date];
+  const h = d.hills.slice().sort((a, b) => (+b.h || 0) - (+a.h || 0))[0]; if (!h || !isFinite(h.a)) return null;
+  const days = Math.round((Date.now() - new Date(d.date + 'T12:00:00').getTime()) / 864e5);
+  if (days < 0) return null;
+  const q = 'latitude=' + h.a + '&longitude=' + h.o + '&elevation=' + Math.round(+h.h || 0) + '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_sum&wind_speed_unit=mph&timezone=Europe%2FLondon';
+  const url = days <= 90 ? 'https://api.open-meteo.com/v1/forecast?' + q + '&past_days=' + Math.min(92, days + 1) + '&forecast_days=1'
+    : 'https://archive-api.open-meteo.com/v1/archive?' + q + '&start_date=' + d.date + '&end_date=' + d.date;
+  try{
+    const r = await fetch(url); if (!r.ok) return null;
+    const j = await r.json(), D = j.daily || {}, i = (D.time || []).indexOf(d.date); if (i < 0) return null;
+    const w = {at: h.k, m: Math.round(+h.h || 0), code: D.weather_code[i], hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], feel: D.apparent_temperature_min[i],
+      wind: D.wind_speed_10m_max[i], gust: D.wind_gusts_10m_max[i], dir: D.wind_direction_10m_dominant[i], rain: D.precipitation_sum[i]};
+    if (w.hi == null) return null;
+    const y = wmDayx(); y.wx = y.wx || {}; y.wx[d.date] = w; wmSaveDayx(y);
+    return w;
+  }catch(e){ return null; }
+}
+function wmCompass16(deg){ return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(((+deg % 360) + 360) % 360 / 22.5) % 16]; }
+function wmWxHTML(w){
+  if (!w) return '';
+  const L = typeof wxLook === 'function' ? wxLook(w.code) : {t: ''}, r = Math.round(w.rain || 0);
+  const temp = n => Math.round(n) + '°C';
+  const rows = [
+    [/Rain|Drizzle|Showers/.test(L.t) ? 'cloud-rain' : /Snow/.test(L.t) ? 'cloud-snow' : /Clear|Sunny/.test(L.t) ? 'sun' : 'cloud', L.t + (r >= 1 ? ', ' + r + ' mm' : '')],
+    ['temperature', temp(w.lo) + ' to ' + temp(w.hi) + (w.feel != null && w.feel < w.lo - 1 ? ', felt like ' + temp(w.feel) : '')],
+    ['wind', Math.round(w.wind) + ' mph, gusts ' + Math.round(w.gust) + ', from the ' + wmCompass16(w.dir)]
+  ];
+  return '<div class="wmjwx"><p>Up there that day · at ' + w.m + ' m</p><div>' + rows.map(([i, t]) => '<span>' + ti(i, 'width="18" height="18"') + esc(t) + '</span>').join('') + '</div><small>Weather for ' + esc(hillName(BY_KEY[w.at])) + ' on that day, from Open-Meteo.</small></div>';
+}
+function wmStarts(d, w){
+  const out = [];
+  if (w){ if (w.feel != null && w.feel <= 0) out.push('It felt like ' + Math.round(w.feel) + '°C on top, and '); else if (w.gust >= 40) out.push('The wind was gusting ' + Math.round(w.gust) + ' and '); else if ((w.rain || 0) >= 5) out.push('The rain '); else if (w.code <= 2) out.push('Clear all the way, '); }
+  const seen = d.hills.map(h => ({h, c: wmAscUpTo(h.k, d.date)}));
+  const again = seen.find(x => x.c > 1); if (again) out.push(hillName(again.h) + ' for the ' + wmOrd(again.c) + ' time. This time ');
+  const first = seen.filter(x => x.c <= 1).map(x => hillName(x.h)); if (first.length) out.push(wmJoin(first.slice(0, 2)) + ', first time. ');
+  const who = (wmDayx().who || {})[d.date]; const dg = who ? (who.dogs || []).map(dogById).filter(Boolean) : []; if (dg.length) out.push(dogName(dg[0]) + ' ');
+  out.push('The best bit was ', 'Next time I’ll ');
+  return out.slice(0, 6);
+}
+const WM_WORDS = ['Knackered', 'Buzzing', 'Peaceful', 'Soaked', 'Frozen', 'Proud', 'Windswept', 'Glorious'];
+async function wmJHelp(){
+  if (!wmOn('C67') || !wmDayEdit || !wmJS().help) return;
+  const ta = document.getElementById('wmdaytx'); if (!ta || document.querySelector('#wmp1pg .wmjhelp')) return;
+  const d = diaryDays().find(x => x.date === wmDayD && x.part === (wmDayPart || 1)) || diaryDays().find(x => x.date === wmDayD); if (!d) return;
+  const mood = (wmDayx().mood || {})[d.date] || '';
+  ta.insertAdjacentHTML('beforebegin', '<div class="wmjhelp"><div class="wmjwxslot">' + wmWxHTML((wmDayx().wx || {})[d.date]) + '</div>' +
+    '<p class="wmeyebrow dark">Start with</p><div class="wmchips wrap wmjstarts"></div>' +
+    '<p class="wmeyebrow dark">In a word</p><div class="wmchips wrap">' + WM_WORDS.map(wd => '<button class="wmchip' + (mood === wd ? ' on' : '') + '" data-p8="jmood" data-v="' + wd + '" aria-pressed="' + (mood === wd) + '">' + wd + '</button>').join('') + '</div></div>');
+  ta.insertAdjacentHTML('afterend', '<p class="wmsub small wmjnote">Nothing here has to be filled in. A word is enough; a page is fine too.</p>');
+  const paintStarts = w => { const box = document.querySelector('#wmp1pg .wmjstarts'); if (box) box.innerHTML = wmStarts(d, w).map(s => '<button class="wmchip" data-p8="jstart" data-v="' + esc(s) + '">' + esc(s.trim().replace(/[.,]$/, '')) + '…</button>').join(''); };
+  paintStarts((wmDayx().wx || {})[d.date]);
+  if (!(wmDayx().wx || {})[d.date]){ const w = await wmDayWx(d); if (w && wmDayEdit && wmDayD === d.date){ const sl = document.querySelector('#wmp1pg .wmjwxslot'); if (sl) sl.innerHTML = wmWxHTML(w); paintStarts(w); } }
+}
+var wmPD67 = wmPaintDay;
+wmPaintDay = function(){
+  const r = wmPD67.apply(this, arguments);
+  if (wmOn('C67')){ try{ wmJSApply(); }catch(e){} wmJHelp(); }
+  return r;
+};
+document.addEventListener('change', e => { const t = e.target.closest('[data-p8="jspart"]'); if (!t) return; wmJSSet('part:' + t.dataset.v, t.checked ? 1 : 0); if (wmPg === 'day') wmPaintDay(); });
+/* the Photos tab as polaroids */
+var wmPh67 = wmPhotos;
+wmPhotos = function(){
+  let s = wmPh67.apply(this, arguments);
+  if (!wmOn('C67')) return s;
+  const st = wmJS();
+  const tog = '<div class="wmchips wmphtog" role="group" aria-label="Show photos as"><button class="wmchip' + (st.wall === 'polaroid' ? ' on' : '') + '" data-p8="jsset" data-k="wall" data-v="polaroid" aria-pressed="' + (st.wall === 'polaroid') + '">Polaroids</button><button class="wmchip' + (st.wall === 'grid' ? ' on' : '') + '" data-p8="jsset" data-k="wall" data-v="grid" aria-pressed="' + (st.wall === 'grid') + '">Grid</button></div>';
+  s = s.replace('<div class="wmphotos">', tog + '<div class="wmphotos' + (st.wall === 'polaroid' ? ' wmpolar' : '') + '">');
+  if (st.wall === 'polaroid') s = s.replace('<div class="wmphotos wmpolar">', '<div class="wmphotos wmpolar">');
+  return s;
+};
 /* ---- C61: one back button everywhere: orange arrow + the name of the page it goes back to ---- */
 function wmUnder(t, pv, wj){
   t = t || tab; pv = pv === undefined ? ui.patchView : pv;
@@ -54217,6 +54586,27 @@ document.addEventListener('click', async e => {
   if (a === 'dfrot'){ if (wmDF){ wmDF.r = (wmDF.r + 90) % 360; wmDF.x = 0; wmDF.y = 0; wmDFPaint(); } return; }
   if (a === 'whofriend'){ const u = b.dataset.uid, n = b.dataset.n; if (Object.values(wmWhoLinks).includes(u)){ for (const k of Object.keys(wmWhoLinks)) if (wmWhoLinks[k] === u){ delete wmWhoLinks[k]; wmWhoNames = wmWhoNames.filter(x => x !== k); } } else { wmWhoLinks[n] = u; if (!wmWhoNames.includes(n)) wmWhoNames.push(n); } wmWhoPaint(); return; }
   if (a === 'sdtog'){ if (wmSD){ wmSD.together = v === '1'; const t0 = document.getElementById('wmsdtx'); if (t0) wmSD.text = t0.value; wmSDPaint(); } return; }
+  if (a === 'wopick'){ if (!wmWoSel) return; if (wmWoSel.has(v)) wmWoSel.delete(v); else if (wmWoSel.size < 3) wmWoSel.add(v); else { toast('Three chosen. Take one off first.'); return; } wmWorkChooser(); return; }
+  if (a === 'wosave2'){ const ks = [...(wmWoSel || [])].slice(0, 3); if (!ks.length){ toast('Choose at least one.'); return; }
+    const list = ks.map(k => { const q = k.split('|'); return q[0] === 'a' ? {kind: 'area', list: q[1], area: q.slice(2).join('|')} : {kind: 'patch', id: q[1]}; });
+    try{ __wmLS.setItem(WM_WORKON, JSON.stringify(list)); }catch(err){} wmWoSel = null; wmSheetClose(); render(); return; }
+  if (a === 'rtdrawer'){ const box = b.closest('.wmjaddr'); if (!box) return; wmRtDr = !box.classList.contains('open'); box.classList.toggle('open', wmRtDr); b.setAttribute('aria-expanded', wmRtDr); return; }
+  if (a === 'wodrawer'){ if (!wmWoOpen) wmWoOpen = new Set(); if (wmWoOpen.has(v)) wmWoOpen.delete(v); else wmWoOpen.add(v); wmWorkChooser(); return; }
+  if (a === 'findone'){ const x = wmDayx(); x.cleared = x.cleared || {}; x.cleared[v] = Date.now(); wmSaveDayx(x); render();
+    toastAct('Marked done. It is off To finish.', 'Undo', () => { const y = wmDayx(); if (y.cleared) delete y.cleared[v]; wmSaveDayx(y); render(); }); return; }
+  if (a === 'finopen'){ wmOpenDay(v, b.dataset.part); return; }
+  if (a === 'jhide'){ e.preventDefault(); e.stopPropagation(); const x = wmDayx(); x.hide = x.hide || {}; x.hide[v] = Date.now(); wmSaveDayx(x); wmPaintDay();
+    toastAct(WM_JPARTS[v] + ' is put away while it is empty.', 'Undo', () => { const y = wmDayx(); if (y.hide) delete y.hide[v]; wmSaveDayx(y); wmPaintDay(); }); return; }
+  if (a === 'jshow' || a === 'junhide'){ const x = wmDayx(); if (a === 'jshow') x.hide = {}; else if (x.hide) delete x.hide[v]; wmSaveDayx(x); wmPaintDay(); return; }
+  if (a === 'jsset'){ const k = b.dataset.k; let val = v; if (k === 'hand' || k === 'help') val = +v; wmJSSet(k, val);
+    if (document.querySelector('#wmsheet .wmjsgrid')) wmJSSheet(); if (wmPg === 'day') wmPaintDay(); else render(); return; }
+  if (a === 'jmood'){ const x = wmDayx(); x.mood = x.mood || {}; if (x.mood[wmDayD] === v) delete x.mood[wmDayD]; else x.mood[wmDayD] = v; wmSaveDayx(x);
+    document.querySelectorAll('#wmp1pg [data-p8=jmood]').forEach(c => { const on = c.dataset.v === x.mood[wmDayD]; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); return; }
+  if (a === 'jstart'){ const ta = document.getElementById('wmdaytx'); if (!ta) return; const add = v; const at = ta.selectionStart != null && document.activeElement === ta ? ta.selectionStart : ta.value.length;
+    const pre = ta.value.slice(0, at), sep = pre && !/\s$/.test(pre) ? (/[.!?]$/.test(pre.trim()) ? ' ' : '\n') : '';
+    ta.value = pre + sep + add + ta.value.slice(at); const pos = (pre + sep + add).length; ta.focus(); try{ ta.setSelectionRange(pos, pos); }catch(err){} return; }
+  if (a === 'jsopen'){ wmJSSheet(); return; }
+  if (a === 'mqclear'){ wmMqClear(); return; }
   if (a === 'dfchange'){ const f = wmDF; if (!f) return; const k = f.kind; wmDFClose(); wmDogPick(k); return; }
   if (a === 'dfedit'){ const f = wmDF; if (!f) return; const k = f.kind, r = f.ref; wmDFClose(); wmDogEdit(k, r); return; }
   if (a === 'dppick'){ wmDogPick(v); return; }
@@ -54305,6 +54695,15 @@ document.addEventListener('click', async e => {
 .wmwprof{display:block;width:100%}.wmwprof .fill{fill:color-mix(in srgb, var(--accent) 16%, transparent)}.wmwprof .ln{fill:none;stroke:var(--accent);stroke-width:1.8}.wmwprof text{font:10px var(--font-ui);fill:var(--ink-2)}
 .wmjmapf{display:flex;align-items:center;gap:6px;padding:8px;border-top:1px solid var(--line-soft);font:600 12.5px var(--font-ui)}.wmjmapf span{flex:1;color:var(--ink-2)}
 .wmjaddr{border:1.5px dashed color-mix(in srgb, var(--accent) 35%, var(--line));border-radius:12px;padding:12px;background:color-mix(in srgb, var(--raise) 60%, transparent)}.wmjaddr>b{display:block;font:600 15px var(--font-ui)}.wmjaddr>small{color:var(--ink-2)}
+.wmjaddr.pk{padding:0;overflow:hidden;border:1px solid var(--line);background:var(--raise)}
+.wmjaddr.pk>.wmjpk{margin:0;border:0;border-radius:0}
+.wmjrtbar{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:0;border-top:1px solid var(--line-soft);background:none;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wmjrtbar>span{flex:1;display:grid;gap:1px}.wmjrtbar b{font:600 14.5px var(--font-ui)}.wmjrtbar small{font-size:12.5px;color:var(--ink-2)}
+.wmjrtbar>em{display:inline-flex;align-items:center;gap:4px;font:600 13.5px var(--font-ui);font-style:normal;color:var(--accent-text,var(--accent));white-space:nowrap}
+.wmjrtch{transition:transform 150ms ease-out}.wmjaddr.open .wmjrtch{transform:rotate(180deg)}
+.wmjaddr.pk:not(.open)>.wmjrtdr{display:none}
+.wmjaddr.pk>.wmjrtdr{padding:0 12px 12px}.wmjrtdr>small{display:block;color:var(--ink-2);font-size:12.5px}
+.wmpkmap circle.nb{fill:none;stroke:color-mix(in srgb, var(--ink) 35%, transparent);stroke-width:1.5}
 .wmjaddrb{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;margin-top:10px}
 .wmjaddrb>*{display:grid;place-items:center;gap:4px;border:1.5px solid var(--ink);border-radius:12px;padding:8px 2px;font:600 12.5px var(--font-ui);color:var(--ink);background:none;cursor:pointer;min-height:56px}
 .wmjtop1{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;border:0;background:none;padding:0;color:inherit;cursor:pointer;text-align:left}
@@ -54474,6 +54873,85 @@ html.wmc43 #main nav.wmtabs{margin-bottom:13px!important}
 .wmtogseg{margin-bottom:12px}
 .wmrdl.ic{list-style:none;padding:0;margin:8px 0}.wmrdl.ic li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.wmrdl.ic li:last-child{border-bottom:0}
 .wmrdi{width:36px;height:36px;flex:none;border-radius:10px;background:var(--raise);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}.wmrdl.ic b{min-width:20px}
+.wmwogrp{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font:700 12px var(--font-data);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}.wmwogrp svg{color:var(--accent)}
+.wmwolist{margin:10px 0 2px;font:600 14px var(--font-ui);color:var(--ink-2)}
+.wmwopicks{border:1px solid var(--line);border-radius:14px;background:var(--raise);overflow:hidden}
+.wmwopick{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border:0;border-bottom:1px solid var(--line-soft);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.wmwopick:last-child{border-bottom:0}.wmwopick .wmwot{flex:1;min-width:0}.wmwopick .wmwot b{display:block;font:700 15.5px var(--font-ui)}.wmwopick .wmwot small{display:block;color:var(--ink-2);font-size:13px;margin-top:3px}
+.wmwopick .wmbar{margin-top:5px}.wmwopick[aria-disabled=true]{opacity:.5}
+.wmck{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid color-mix(in srgb, var(--ink) 45%, var(--ground));display:grid;place-items:center;color:#fff}
+.wmwopick.on .wmck{background:var(--accent);border-color:var(--accent)}.wmwopick.on .wmck svg{stroke-width:2.6}
+.wmwob.sm{width:40px;height:40px}
+.wmwoic{border-color:color-mix(in srgb, var(--ink) 35%, var(--ground))!important;color:var(--ink-2)!important}
+.wmwocount{color:var(--ink);font-weight:700}
+.wmworing{flex:none;width:48px;height:48px;border-radius:50%;background:conic-gradient(var(--accent) var(--p), color-mix(in srgb, var(--ink) 14%, transparent) 0);display:grid;place-items:center}
+.wmworing>.wmwob{width:40px!important;height:40px!important;border:0!important;background:var(--raise);border-radius:50%;display:grid!important;place-items:center;margin:0!important;padding:0!important;position:relative}
+.wmworing .wmwob>.patch{display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important}
+.wmworing .wmwob .disc{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important}
+.wmworing .wmwob .disc>img,.wmworing .wmwob .disc>svg{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0}
+.wmwos .wmbar i,.wmwopick .wmbar i{background:var(--accent)!important}
+.wmwopick .wmworing{width:44px;height:44px}.wmwopick .wmworing>.wmwob{width:36px!important;height:36px!important}
+.wmpgroup{width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:var(--done,#2F6B4F);color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;padding:0}
+.wmpgroup b{font:700 15px var(--font-ui)}
+.wmhmark{align-items:flex-start!important}.wmhmark .wmhplus{margin-top:0}
+#mq::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.markbar .field{position:relative}.markbar .field #mq{padding-right:40px}.wmmqx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink-2);display:grid;place-items:center;cursor:pointer}.wmmqx[hidden]{display:none}
+.wmwodr{border:1px solid var(--line);border-radius:14px;background:var(--raise);margin:8px 0;overflow:hidden}
+.wmwodh{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.wmwodh b{flex:1;font:700 16px var(--font-ui)}.wmwodh small{color:var(--ink-2);font-size:13px}.wmwodh>svg:last-child{transition:transform .2s cubic-bezier(.2,0,0,1);color:var(--ink-2)}
+.wmwodr.open .wmwodh>svg:last-child{transform:rotate(180deg)}
+.wmwodr .wmwopicks{border:0;border-top:1px solid var(--line-soft);border-radius:0}
+.wmwopicks.near{border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+@media (prefers-reduced-motion:reduce){.wmwodh>svg:last-child{transition:none}}
+.wmjfb{display:flex;gap:6px;flex:none}.wmjdone{display:inline-flex;align-items:center;gap:4px;padding:0 10px}
+@media (max-width:360px){.wmjdone span{display:none}}
+.wmjhide{display:inline-flex;align-items:center;gap:4px;margin-left:auto;min-height:32px;padding:0 10px;border:0;border-radius:16px;background:none;color:var(--ink-2);font:600 13px var(--font-ui);cursor:pointer;letter-spacing:0;text-transform:none}
+.wmjh .wmjhide{order:9}.wmjhrow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:-4px 0 4px}.wmjhid{font-size:12.5px;color:var(--ink-2)}.wmjhide.on{color:var(--accent-text)}
+.wmjshow{display:flex;align-items:center;gap:10px;width:100%;margin:18px 0 6px;padding:12px 14px;border:1.5px dashed color-mix(in srgb, var(--ink) 35%, var(--ground));border-radius:12px;background:none;color:var(--ink-2);font:inherit;text-align:left;cursor:pointer}
+.wmjshow span{flex:1;font-size:13.5px}.wmjshow b{color:var(--accent-text);font:600 14px var(--font-ui)}
+.wmjsgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wmjsgrid.four{grid-template-columns:repeat(4,1fr)}
+.wmjsopt{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.wmjsopt .pv{display:block;width:100%;height:58px;border-radius:10px;border:1.5px solid color-mix(in srgb, var(--ink) 45%, var(--ground));background:#FBF8F1}
+.wmjsopt.on .pv{border:3px solid var(--accent)}.wmjsopt small{font:600 12.5px var(--font-ui)}
+.pv.p-lined{background:#FBF8F1 repeating-linear-gradient(transparent 0 9px,#E5D7C3 9px 10px)}.pv.p-sq{background:repeating-linear-gradient(0deg,transparent 0 9px,#E5D7C3 9px 10px),repeating-linear-gradient(90deg,#FBF8F1 0 9px,#E5D7C3 9px 10px)}.pv.p-dark{background:#14332D}
+.pv.f-taped{background:linear-gradient(#C9D6DD,#7C8F6A) ;box-shadow:inset 0 0 0 0 transparent;position:relative}.pv.f-pol{background:#fff;box-shadow:inset 0 0 0 6px #fff,inset 0 -16px 0 6px #fff,inset 0 0 0 40px #9FB0A3}.pv.f-clean{background:linear-gradient(#C9D6DD,#7C8F6A)}
+.wmjsparts{border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:14px}
+.wmjspart{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 12px;border-top:1px solid var(--line-soft);font:600 15px var(--font-ui);cursor:pointer}.wmjspart:first-child{border-top:0}
+#wmp1pg.jp-plain .wmjday{background:var(--surface,#F6F1E4)}
+#wmp1pg.jp-squared .wmjday{background:var(--surface,#F6F1E4) repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb, var(--accent) 9%, transparent) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,color-mix(in srgb, var(--accent) 9%, transparent) 23px 24px)}
+#wmp1pg.jp-dark,#wmp1pg.jp-dark .wmjday{background:#14332D;color:#F3EFE6}#wmp1pg.jp-dark .wmjday{--ink:#F3EFE6;--ink-2:#C9D3CF;--ink-3:#A7BDB6;--raise:#1D3F38;--line:#2E5A51;--line-soft:#26524A;--surface:#14332D;--accent-text:#E8875A}
+#wmp1pg.jp-dark .wmp1top{background:#14332D}
+#wmp1pg.jt-plain .wmjwords p,#wmp1pg.jt-plain .wmjhand1,#wmp1pg.jt-plain .wmjhand{font:400 17px/1.6 var(--font-ui)!important}
+#wmp1pg.jf-clean .wmjtape{display:none}#wmp1pg.jf-clean .wmjph button{box-shadow:none}
+#wmp1pg.jf-polaroid .wmjph{gap:14px;grid-template-columns:repeat(2,1fr)}#wmp1pg.jf-polaroid .wmjph button.big{grid-column:span 2;grid-row:auto}
+#wmp1pg.jf-polaroid .wmjph button{aspect-ratio:auto;border-radius:2px;background:#fff;padding:8px 8px 34px;box-shadow:0 3px 10px rgba(0,0,0,.18);overflow:visible}
+#wmp1pg.jf-polaroid .wmjph button:nth-child(odd){transform:rotate(-2deg)}#wmp1pg.jf-polaroid .wmjph button:nth-child(even){transform:rotate(2deg)}
+#wmp1pg.jf-polaroid .wmjph img:not(.wmjtape){aspect-ratio:1;height:auto}
+.wmpolcap{position:absolute;left:10px;right:8px;bottom:5px;font:19px/1.1 var(--font-script);color:#2A2A2A;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmjmood{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:12px;background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent-text);font:20px/1.3 var(--font-script)}
+.wmjhelp{margin:6px 0 10px}.wmjwx{padding:12px;border-radius:12px;background:var(--raise);border:1px solid var(--line);margin-bottom:6px}
+.wmjwx p{margin:0 0 6px;font:700 11px var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}.wmjwx>div{display:flex;flex-direction:column;gap:5px;font-size:14.5px}
+.wmjwx>div span{display:flex;align-items:center;gap:8px}.wmjwx small{display:block;margin-top:8px;font-size:12px;color:var(--ink-2)}
+.wmchips.wrap{flex-wrap:wrap;overflow:visible}.wmjstarts .wmchip{font-weight:500}
+.wmphtog{margin:6px 0 4px}
+.wmphotos.wmpolar{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;padding:6px 4px}
+.wmphotos.wmpolar button{border:0;border-radius:2px;background:#fff;padding:8px 8px 10px;box-shadow:0 3px 10px rgba(0,0,0,.18);color:#2A2A2A}
+.wmphotos.wmpolar button:nth-child(4n+1){transform:rotate(-2deg)}.wmphotos.wmpolar button:nth-child(4n+2){transform:rotate(1.5deg)}.wmphotos.wmpolar button:nth-child(4n+3){transform:rotate(2deg)}.wmphotos.wmpolar button:nth-child(4n){transform:rotate(-1.5deg)}
+.wmphotos.wmpolar img{border-radius:0}.wmphotos.wmpolar span{font:20px/1.1 var(--font-script);padding:8px 2px 0;color:#2A2A2A}.wmphotos.wmpolar small{color:#6B6B6B;padding:2px 2px 0}
+@media (prefers-reduced-motion:reduce){.wmphotos.wmpolar button,#wmp1pg.jf-polaroid .wmjph button{transform:none!important}}
+.pv.ph{position:relative;overflow:visible;background:var(--surface-2,#E9E4D8);padding:0}
+.pv.ph>img:not(.tp){width:100%;height:100%;object-fit:cover;display:block;border-radius:8px}
+.pv.ph .noph{display:grid;place-items:center;height:100%;color:var(--ink-2)}
+.pv.ph-taped .tp{position:absolute;left:50%;top:-8px;width:54px;transform:translateX(-50%) rotate(-4deg);pointer-events:none}
+.pv.ph-polaroid{background:none;border:0!important;display:grid;place-items:center}
+.wmjsopt.on .pv.ph-polaroid .pf{outline:3px solid var(--accent);outline-offset:2px}
+.pv.ph-polaroid .pf{display:block;width:46px;height:58px;background:#fff;padding:4px 4px 12px;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(-3deg);box-sizing:border-box}
+.pv.ph-polaroid .pf img{width:100%;height:38px;object-fit:cover;display:block}
+.pv.ph-clean>img{border-radius:8px}
+.wmjaddrb{align-items:start}.wmjaddrb>.wmstvcol{display:flex;flex-direction:column;align-items:stretch;gap:6px;border:0;padding:0;min-height:0;cursor:default}
+.wmstvcol>button{display:grid;place-items:center;gap:4px;border:1.5px solid var(--accent);border-radius:12px;padding:8px 2px;font:600 12.5px var(--font-ui);color:var(--accent-text,var(--accent));background:none;cursor:pointer;min-height:56px}
+.wmstvlogo{display:flex;justify-content:center}.wmstvlogo .stpowered img{height:auto!important;width:100%!important;max-width:104px}
+.wmstvin{display:block;margin-top:6px;line-height:0}.wmstvin .stpowered img{height:14px!important;width:auto!important}
 `;
   document.head.appendChild(st);
 })();
