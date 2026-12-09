@@ -6,6 +6,15 @@ try{ var wmT = localStorage.getItem('waymark.theme') || 'light'; if (wmT === 'au
 catch(e){ document.documentElement.setAttribute('data-theme', 'light'); }</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+try{ if (!localStorage.getItem('bagged.v3') && !localStorage.getItem('bagged.v2') && !localStorage.getItem('bagged.v1') && /^\/(index\.html)?$/.test(location.pathname) && !location.hash){
+  document.documentElement.setAttribute('data-boot', '');
+  var wmPl = document.createElement('link'); wmPl.rel = 'preload'; wmPl.as = 'image';
+  wmPl.href = 'welcome/' + (matchMedia('(min-width:1024px)').matches ? 'hero-wide.jpg' : 'hero-bannau-sir-gaer.jpg');
+  try{ wmPl.fetchPriority = 'high'; }catch(e){} document.head.appendChild(wmPl);
+} }catch(e){}
+</script>
+<style>html[data-boot]{background:#14332D}html[data-boot] body{visibility:hidden;animation:wmboot 0s 8s forwards}@keyframes wmboot{to{visibility:visible}}</style>
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <title>WayMark — Free UK Hill Bagging Log: Wainwrights, Munros &amp; More</title>
 <meta name="description" content="Free walking log for UK and Irish hills: mark off 21 lists from Wainwrights to Munros, with 332 free routes and GPX files. Keep a journal, earn patches.">
@@ -39018,7 +39027,7 @@ function rlCmpClimb(rs){
   return s + '</svg>';
 }
 
-const APP_VERSION = 'v456';
+const APP_VERSION = 'v456-BF1';
 function deviceLine(){
   const ua = navigator.userAgent || '';
   const dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
@@ -63385,6 +63394,14 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
 }
 /* after the first time: everything already in place, nothing moves again */
 .c136.still *{animation:none!important;transition:none!important}
+/* drawn again with something new on it (9 Dec, Joe: "lots of flashing and the animations come in all at once late"):
+   the top stays as it finished, the parts already seen stay put, the parts not seen yet still come in as you reach them */
+.c136.c6again .c6hero,.c136.c6again .c6hero *,.c136.c6again .c6hero *::before,.c136.c6again .c6hero *::after{animation:none!important}
+.c136.c6inst,.c136.c6inst *{transition:none!important}
+.c136.c6wait .c6hero,.c136.c6wait .c6hero *,.c136.c6wait .c6hero *::before,.c136.c6wait .c6hero *::after{animation-play-state:paused!important}
+.c136.c6wait .c6heroimg{opacity:0}
+.c136 .c6hero{background-color:var(--c6pine)}   /* the same dark green as the first moment of the page, under the photo while it arrives */
+@media (prefers-reduced-motion: no-preference){.c136.go:not(.c6again) .c6heroimg{animation:c6settle 4.8s var(--sp) backwards,c6fade .9s ease-out backwards}}
 .c136.still .c6btn,.c136.still .c6mbtn,.c136.still .c6r button{transition:transform 160ms cubic-bezier(.23,1,.32,1),opacity 150ms ease-out!important}
 @media (prefers-reduced-motion: reduce){.c136 .c6btn,.c136 .c6mbtn,.c136 .c6r button{transition:filter 160ms ease-out,opacity 150ms ease-out!important}.c136 .c6btn:active,.c136 .c6mbtn:active,.c136 .c6r button:active{transform:none;filter:brightness(.92)}.c136 .c6mark.done .c6mbtn{transform:none}}
 /* ---- the computer layout (7 Dec, Joe: "computer layout", from desktop round 3 with round 8 on top) ---- */
@@ -63599,11 +63616,37 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
 
   /* the welcome page itself */
   const f = renderWelcome;
-  renderWelcome = function(){ try{ return c136HTML(); }catch(e){ console.warn('c136', e); return f.apply(this, arguments); } };
+  const c136Cls = () => c136Played ? ' go c6again' + (!rm() && !manual ? ' c6sc' : '') : ' go' + (rm() ? '' : ' c6sc');
+  renderWelcome = function(){ try{ return c136HTML().replace('<div class="c136" id="c136">', '<div class="c136' + c136Cls() + '" id="c136">'); }catch(e){ console.warn('c136', e); return f.apply(this, arguments); } };
+  /* the same page drawn again (the account answering, the app finishing loading): keep what is on the screen, so nothing
+     flashes and the opening carries on instead of jumping to the end (9 Dec, Joe) */
+  const c136Bare = h => String(h || '').replace(/<div class="c136[^"]*" id="c136">/, '');
+  let c136Drawn = null, c136Pend = null, c136Was = null, c136Kept = false;
+  const RO = renderOnboard;
+  renderOnboard = function(){ const h = RO.apply(this, arguments); c136Pend = h; return h; };
+  const R0 = render;
+  render = function(){
+    const root = document.getElementById('c136');
+    try{
+      if (root && c136Drawn && !pickerBusy() && !(dwDrag && dwDrag.moved > 8) && onboarding() && c136Bare(RO()) === c136Drawn){
+        c136Kept = true; document.documentElement.removeAttribute('data-boot'); return;
+      }
+    }catch(e){}
+    c136Was = root ? [...root.querySelectorAll('.c6rv,.c6w,.c6sr')].map(x => x.classList.contains('in')) : null;
+    c136Pend = null;
+    try{ return R0.apply(this, arguments); }
+    finally{
+      c136Drawn = c136Pend && document.getElementById('c136') ? c136Bare(c136Pend) : null; c136Pend = null;
+      document.documentElement.removeAttribute('data-boot');
+    }
+  };
 
   const rm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let io = null, io2 = null, timers = [], marked = false, wasWelcome = false, pickerShown = false;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  /* when a part counts as reached. On a computer: as soon as its top is past the lower sixth of the screen (9 Dec, Joe:
+     "the animations come in ... late": tall parts like the cork board needed a third of themselves on screen first) */
+  const c136IoOpt = () => innerWidth >= 1024 ? {threshold: 0, rootMargin: '0px 0px -15% 0px'} : {threshold: .35, rootMargin: '0px 0px -18% 0px'};
   function setOdo(n){ const r = document.getElementById('c6reel'); if (r) r.style.transform = 'translateY(' + (-28 * n) + 'px)'; }
   function markIt(instant){
     if (marked) return; marked = true;
@@ -63671,6 +63714,11 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
     tick = false; const root = document.getElementById('c136'); if (!root || rm() || (root.classList.contains('still') && !root.classList.contains('c6sc'))) return;
     const y = window.scrollY, vh = window.innerHeight;
     scrub(root, y, vh);
+    /* a fast fling or a jump can skip right past a part before it is noticed: anything already reached comes in anyway
+       (computer: its top past the lower sixth; phone: only parts scrolled right past, so the phone timing stays as signed off) */
+    if (io){ const desk = innerWidth >= 1024;
+      root.querySelectorAll('.c6rv:not(.in),.c6w:not(.in),.c6sr:not(.in)').forEach(x => { if (x.id === 'c6nums' || !x.offsetHeight) return;
+        const r = x.getBoundingClientRect(); if (desk ? r.top < vh * .85 : r.bottom < 0){ x.classList.add('in'); io.unobserve(x); } }); }
     const hi = root.querySelector('.c6heroimg'); if (hi && y < 900 && !root.classList.contains('c6sc')) hi.style.translate = '0 ' + Math.min(y * .14, 56) + 'px';
     root.querySelectorAll('.c6ch,.c6earn,.c6end').forEach(s => { const r = s.getBoundingClientRect(); s.style.backgroundPosition = '0 ' + (r.top * -.12) + 'px'; });
     root.querySelectorAll('[data-c6px]').forEach(im => { const r = im.getBoundingClientRect(); const c = (r.top + r.height / 2 - vh / 2) / vh; im.style.translate = '0 ' + (c * -10) + 'px'; });
@@ -63700,9 +63748,10 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
         pickerShown = true; const m = document.getElementById('main');
         try{ m.animate(rm() ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 250, easing: 'cubic-bezier(.23,1,.32,1)'}); }catch(e){}
       }
-      wasWelcome = false; return;
+      wasWelcome = false; c136Was = null; return;
     }
     wasWelcome = true;
+    if (c136Kept){ c136Kept = false; if (root.dataset.wired) return; }
     c136TagTrails(root);
     if (!tRO || tRO._r !== root){ try{ if (tRO) tRO.disconnect(); tRO = new ResizeObserver(() => trailSoon(true)); tRO._r = root; tRO.observe(root); }catch(e){} }
     TR = null; trailSoon();
@@ -63710,22 +63759,43 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
     timers.forEach(clearTimeout); timers = []; if (io){ io.disconnect(); io = null; } if (io2){ io2.disconnect(); io2 = null; }
     const parts = root.querySelectorAll('.c6rv,.c6w,.c6sr');
     if (c136Played){
-      /* drawn again (sign in, the shop loading): show it finished, nothing replays */
-      root.classList.add('still');
-      parts.forEach(x => x.classList.add('in'));
-      if (!rm() && !manual){ root.classList.add('c6sc'); para(); } else { marked = false; markIt(true); }   /* drawn again: still tied to the scroll, nothing replays */
+      /* drawn again with something new on it: the top as it finished, what was already seen stays put (no fade),
+         what has not been seen yet still comes in when you reach it */
+      const was = c136Was && c136Was.length === parts.length ? c136Was : null; c136Was = null;
+      root.classList.add('go', 'c6again', 'c6inst');
+      const wait = [];
+      parts.forEach((x, i) => { if (!was || was[i]) x.classList.add('in'); else wait.push(x); });
+      void root.offsetHeight; root.classList.remove('c6inst');
+      if (wait.length){
+        io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add('in'); io.unobserve(en.target); }), c136IoOpt());
+        wait.forEach(x => { if (x.id !== 'c6nums') io.observe(x); });
+        const nb = wait.find(x => x.id === 'c6nums');
+        if (nb){ io2 = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add('in'); io2.disconnect(); io2 = null; countUp(); }), {threshold: .1}); io2.observe(nb); }
+      }
+      if (!rm() && !manual){ root.classList.add('c6sc'); para(); } else { marked = false; markIt(true); }   /* still tied to the scroll, nothing replays */
       return;
     }
     c136Played = true; marked = false;
     root.classList.add('go'); manual = false;
     if (!rm()) root.classList.add('c6sc');
-    io = new IntersectionObserver(es => es.forEach(en => {
-      if (!en.isIntersecting) return; const t = en.target; t.classList.add('in'); io.unobserve(t);
-      if (t.id === 'c6cloud' && !root.classList.contains('c6sc')) later(() => markIt(false), rm() ? 0 : 1100);
-    }), {threshold: .35, rootMargin: '0px 0px -18% 0px'});
-    parts.forEach(x => { if (x.id !== 'c6nums') io.observe(x); });
-    io2 = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add('in'); io2.disconnect(); io2 = null; countUp(); }), {threshold: .1});
-    const nb = document.getElementById('c6nums'); if (nb) io2.observe(nb);
+    const start = () => {
+      if (!root.isConnected) return;
+      io = new IntersectionObserver(es => es.forEach(en => {
+        if (!en.isIntersecting) return; const t = en.target; t.classList.add('in'); io.unobserve(t);
+        if (t.id === 'c6cloud' && !root.classList.contains('c6sc')) later(() => markIt(false), rm() ? 0 : 1100);
+      }), c136IoOpt());
+      parts.forEach(x => { if (x.id !== 'c6nums') io.observe(x); });
+      io2 = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add('in'); io2.disconnect(); io2 = null; countUp(); }), {threshold: .1});
+      const nb = document.getElementById('c6nums'); if (nb) io2.observe(nb);
+    };
+    /* the top waits for its photo (at most a second and a half), so the words come in over the picture,
+       not over an empty or half-drawn one (9 Dec, Joe: "lots of flashing") */
+    const hi = root.querySelector('.c6heroimg');
+    if (!rm() && hi && !(hi.complete && hi.naturalWidth)){
+      root.classList.add('c6wait'); let done = false;
+      const go = () => { if (done) return; done = true; root.classList.remove('c6wait'); start(); };
+      hi.addEventListener('load', go, {once: true}); hi.addEventListener('error', go, {once: true}); later(go, 1500);
+    } else start();
     para();
   });
 
