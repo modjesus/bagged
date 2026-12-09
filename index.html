@@ -39027,7 +39027,7 @@ function rlCmpClimb(rs){
   return s + '</svg>';
 }
 
-const APP_VERSION = 'v456-BF1';
+const APP_VERSION = 'v456-BF2';
 function deviceLine(){
   const ua = navigator.userAgent || '';
   const dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
@@ -53117,6 +53117,7 @@ document.addEventListener('click', e => {
   if (!wmOn('C43')) return;
   try{
     if (!(window.CSS && CSS.supports && CSS.supports('font', '-apple-system-body'))) return;  /* only phones that report their text size; others were shrunk to 94% */
+    if (!matchMedia('(pointer: coarse)').matches) return;   /* phones and tablets only: Safari on a Mac reports its own small text and the whole app was shrunk to 90% (9 Dec, Joe's What's new not filling the window) */
     const p = document.createElement('span'); p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; p.textContent = 'x';
     document.documentElement.appendChild(p);
     const fs = parseFloat(getComputedStyle(p).fontSize) || 17; p.remove();
@@ -61572,6 +61573,8 @@ function wnOpen(isNew){
   const el = document.createElement('div'); el.id = 'wmwn'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'What’s new in WayMark');
   el.innerHTML = '<p class="wnwait">Opening What’s new…</p><iframe title="What’s new in WayMark" src="whatsnew.html?v=' + WN_VER + (isNew ? '&new=1' : '') + '" allow="autoplay"></iframe>' +
     '<button class="wnx" aria-label="Close What’s new">' + ti('x') + '</button>';
+  /* the app may be zoomed to follow a phone's text size: the tour fills the screen at its own size, never part of it (9 Dec) */
+  try{ const z = parseFloat(document.documentElement.style.zoom) || 1; if (Math.abs(z - 1) > .001) el.style.zoom = String(1 / z); }catch(e){}
   document.body.appendChild(el); document.documentElement.classList.add('wmwnopen');
   el.querySelector('.wnx').onclick = wnClose;
   const fr = el.querySelector('iframe');
@@ -63398,7 +63401,7 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
    the top stays as it finished, the parts already seen stay put, the parts not seen yet still come in as you reach them */
 .c136.c6again .c6hero,.c136.c6again .c6hero *,.c136.c6again .c6hero *::before,.c136.c6again .c6hero *::after{animation:none!important}
 .c136.c6inst,.c136.c6inst *{transition:none!important}
-.c136.c6wait .c6hero,.c136.c6wait .c6hero *,.c136.c6wait .c6hero *::before,.c136.c6wait .c6hero *::after{animation-play-state:paused!important}
+.c136.c6wait,.c136.c6wait *,.c136.c6wait *::before,.c136.c6wait *::after{animation-play-state:paused!important}
 .c136.c6wait .c6heroimg{opacity:0}
 .c136 .c6hero{background-color:var(--c6pine)}   /* the same dark green as the first moment of the page, under the photo while it arrives */
 @media (prefers-reduced-motion: no-preference){.c136.go:not(.c6again) .c6heroimg{animation:c6settle 4.8s var(--sp) backwards,c6fade .9s ease-out backwards}}
@@ -63790,11 +63793,15 @@ html[data-c136] .app>.side{display:none!important}html[data-c136] .app>#main{fle
     };
     /* the top waits for its photo (at most a second and a half), so the words come in over the picture,
        not over an empty or half-drawn one (9 Dec, Joe: "lots of flashing") */
+    /* and it only starts once the page is really on the screen (9 Dec, Joe in Safari: "things are loading in batches"):
+       Safari was still busy setting the app up for about a second after drawing, so the opening ran out of sight and
+       everything appeared at once. Held still until two frames have been shown, then it plays from the start. */
     const hi = root.querySelector('.c6heroimg');
-    if (!rm() && hi && !(hi.complete && hi.naturalWidth)){
+    if (!rm()){
       root.classList.add('c6wait'); let done = false;
-      const go = () => { if (done) return; done = true; root.classList.remove('c6wait'); start(); };
-      hi.addEventListener('load', go, {once: true}); hi.addEventListener('error', go, {once: true}); later(go, 1500);
+      const go = () => { if (done) return; done = true; requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.remove('c6wait'); start(); })); };
+      if (hi && !(hi.complete && hi.naturalWidth)){ hi.addEventListener('load', go, {once: true}); hi.addEventListener('error', go, {once: true}); later(go, 1500); }
+      else go();
     } else start();
     para();
   });
