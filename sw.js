@@ -10,11 +10,18 @@
 //
 // Any other version number you see in this file is prose in a comment and does
 // nothing at all.
-const CACHE = 'waymark-v456-BF4';
+const CACHE = 'waymark-v456-BF5';
 
+const MUST = new Set(['./index.html', './waymark-v456-BF5.js', './waymark-v456-BF5.css']);
 const SHELL = ['./', './index.html', './legal.html', './cork.jpg', './hikers-welcome.jpg', './stamp-field-log-light.webp', './stamp-field-log-dark.webp', './firebase-config.js', './manifest.webmanifest',
                './icon-180.png', './icon-192.png', './icon-512.png', './icon-32.png',
                './lib/maplibre-gl.js', './lib/maplibre-gl.css',
+               /* v456-BF5: the app and its styles live in their own files now (they were inside index.html), and the fonts are on the site */
+               './waymark-v456-BF5.js', './waymark-v456-BF5.css', './waymark-paper.svg',
+               './fonts/source-sans-3-latin-400-normal.woff2', './fonts/source-sans-3-latin-600-normal.woff2', './fonts/source-sans-3-latin-700-normal.woff2',
+               './fonts/source-sans-3-latin-900-normal.woff2', './fonts/source-sans-3-latin-400-italic.woff2',
+               './fonts/source-code-pro-latin-400-normal.woff2', './fonts/source-code-pro-latin-600-normal.woff2',
+               './fonts/caveat-latin-500-normal.woff2', './fonts/caveat-latin-600-normal.woff2',
                './map/os-open-outdoor.json', './map/os-open-road.json',
                './map/sprite.json', './map/sprite.png', './map/sprite@2x.json', './map/sprite@2x.png',
                './strava/btn_strava_connect_with_orange.svg', './strava/btn_strava_connect_with_white.svg',
@@ -50,9 +57,13 @@ self.addEventListener('install', e => {
         // an engine that does not know this option throws here rather than
         // ignoring it, and a shell that will not cache is worse than a stale one
         try{ req = new Request(u, {cache:'reload'}); }catch(e){}
-        return c.add(req).catch(() => null);
+        /* v456-BF5: the page, the app and its styles must all arrive, or this version is not installed at all and the
+           phone keeps the one it has (a page without its app would open to nothing on a hill with no signal) */
+        return c.add(req).catch(e => { if (MUST.has(u)) throw e; return null; });
       })))
       .then(() => self.skipWaiting())
+      /* not installed: leave nothing half-filled behind */
+      .catch(e => caches.delete(CACHE).then(() => { throw e; }))
   );
 });
 
