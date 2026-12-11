@@ -1250,7 +1250,7 @@ textarea, select{font-size:16px}
 }
 
 </style>
-<script>if (!document.documentElement.hasAttribute('data-boot')) document.write('<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="waymark-v456-BF7.css">');</script>
+<script>if (!document.documentElement.hasAttribute('data-boot')) document.write('<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="waymark-v456-BF8.css">');</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://waymark.it.com/#org", "name": "WayMark", "alternateName": "WayMark hill walking log", "url": "https://waymark.it.com/", "logo": "https://waymark.it.com/icon-512.png", "email": "contact@waymark.it.com", "sameAs": ["https://www.instagram.com/waymark.it/", "https://www.facebook.com/profile.php?id=61594440875821"], "founder": {"@type": "Person", "name": "Joe Sullivan"}, "areaServed": ["GB", "IE"], "description": "WayMark is a free walking log for the hills of Britain and Ireland, run by Joe Sullivan in the UK.", "disambiguatingDescription": "A free hill walking log and route library for Britain and Ireland, at waymark.it.com."}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "@id": "https://waymark.it.com/#website", "name": "WayMark", "url": "https://waymark.it.com/", "inLanguage": "en-GB", "publisher": {"@id": "https://waymark.it.com/#org"}, "description": "Free walking log for the hills of Britain and Ireland. Mark off Wainwrights, Munros, Corbetts, Nuttalls, Birketts and more across 21 lists."}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "@id": "https://waymark.it.com/#app", "name": "WayMark", "url": "https://waymark.it.com/", "applicationCategory": "HealthApplication", "applicationSubCategory": "Hiking and hill walking log", "operatingSystem": "Any (web browser, installable as a PWA)", "browserRequirements": "Requires JavaScript", "inLanguage": "en-GB", "publisher": {"@id": "https://waymark.it.com/#org"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP", "availability": "https://schema.org/InStock"}, "description": "A free walking log for the hills of Britain and Ireland. Mark the summits you have reached across 21 hill lists and 3,547 hills, follow 332 free routes with GPX files, keep a journal with photographs, earn patches and follow other walkers.", "featureList": ["Mark off 21 hill lists in Britain and Ireland, including the Wainwrights, Munros, Corbetts, Grahams, Nuttalls, Hewitts, Birketts, Marilyns and Peak District Ethels", "3,547 hills with heights, grid references and regions; one mark counts on every list a hill is on", "333 free walking routes over 404 summits, 220 of them round walks, each with a height profile and a GPX file", "Routes for all 214 Wainwrights", "Offline map with saveable areas", "Walk journal with photographs and notes", "Patches earned for summits, challenges and milestones", "Follow other walkers and share completed walks", "Where I am: your grid reference for an emergency call, with no signal needed", "Works offline and installs to the home screen"]}</script>
@@ -2003,7 +2003,7 @@ function wm110R(mi){ return wm110M() ? Math.round(mi * 1.609344) + ' km' : mi + 
 <script>
 (function(){
   var state = 0, queue = [];
-  var APP = 'waymark-v456-BF7.js', CSS = 'waymark-v456-BF7.css';
+  var APP = 'waymark-v456-BF8.js', CSS = 'waymark-v456-BF8.css';
   /* the app's file. If it does not arrive (a dropped connection on a first visit) it is asked for again, three times */
   function run(done, n){ var a = document.createElement('script'); a.src = APP + (n ? '?r=' + n : ''); a.async = false;
     a.onload = function(){ if (done) done(); };
@@ -2033,11 +2033,17 @@ function wm110R(mi){ return wm110M() ? Math.round(mi * 1.609344) + ' km' : mi + 
   /* a press that needs the app: start it, then do the press */
   function needs(t){ var b = t && t.closest && t.closest('[data-act]'); return b && b.getAttribute('data-act') !== 'c136mark' ? b : null; }
   function onDown(ev){ if (needs(ev.target)) start(null, 'press'); }
-  function onClick(ev){ var b = needs(ev.target); if (!b || state === 2) return; ev.preventDefault(); ev.stopPropagation(); start(function(){ b.click(); }); }
-  /* otherwise: once the page has settled and they have stopped scrolling for a moment */
+  function onClick(ev){ var b = needs(ev.target); if (!b || state === 2) return; ev.preventDefault(); ev.stopPropagation(); start(function(){
+    /* BF8: if the app drew the page again (it is a new button now), press the same button on the new page */
+    var x = b;
+    if (!b.isConnected){ var q = '[data-act="' + b.getAttribute('data-act') + '"]' + (b.hasAttribute('data-v') ? '[data-v="' + b.getAttribute('data-v') + '"]' : '');
+      try{ x = document.querySelector('#c136 ' + q) || document.querySelector(q); }catch(e){ x = null; } }
+    if (x) x.click(); }); }
+  /* otherwise: once the page has settled and they have stopped scrolling for a moment.
+     BF8 (11 Dec, Joe: "On a press, or after 10 s"): not before 10 seconds on the page (was 2.5), so it never competes with the page itself */
   var last = performance.now();
   function moved(){ last = performance.now(); }
-  function check(){ if (state) return; if (document.readyState === 'complete' && performance.now() > 2500 && performance.now() - last > 1200) start(null, 'settled'); else idleT = setTimeout(check, 400); }
+  function check(){ if (state) return; if (document.readyState === 'complete' && performance.now() > 10000 && performance.now() - last > 1200) start(null, 'settled'); else idleT = setTimeout(check, 400); }
   var idleT = setTimeout(check, 1500);
   function hidden(){ if (document.visibilityState === 'hidden') start(null, 'hidden'); }
   function cleanup(){ clearTimeout(idleT); removeEventListener('scroll', moved, true); removeEventListener('wheel', moved, true); removeEventListener('touchmove', moved, true); document.removeEventListener('visibilitychange', hidden); }
