@@ -10,14 +10,14 @@
 //
 // Any other version number you see in this file is prose in a comment and does
 // nothing at all.
-const CACHE = 'waymark-v456-BF5';
+const CACHE = 'waymark-v456-BF6';
 
-const MUST = new Set(['./index.html', './waymark-v456-BF5.js', './waymark-v456-BF5.css']);
+const MUST = new Set(['./index.html', './waymark-v456-BF6.js', './waymark-v456-BF6.css']);
 const SHELL = ['./', './index.html', './legal.html', './cork.jpg', './hikers-welcome.jpg', './stamp-field-log-light.webp', './stamp-field-log-dark.webp', './firebase-config.js', './manifest.webmanifest',
                './icon-180.png', './icon-192.png', './icon-512.png', './icon-32.png',
                './lib/maplibre-gl.js', './lib/maplibre-gl.css',
                /* v456-BF5: the app and its styles live in their own files now (they were inside index.html), and the fonts are on the site */
-               './waymark-v456-BF5.js', './waymark-v456-BF5.css', './waymark-paper.svg',
+               './waymark-v456-BF6.js', './waymark-v456-BF6.css', './waymark-paper.svg',
                './fonts/source-sans-3-latin-400-normal.woff2', './fonts/source-sans-3-latin-600-normal.woff2', './fonts/source-sans-3-latin-700-normal.woff2',
                './fonts/source-sans-3-latin-900-normal.woff2', './fonts/source-sans-3-latin-400-italic.woff2',
                './fonts/source-code-pro-latin-400-normal.woff2', './fonts/source-code-pro-latin-600-normal.woff2',
