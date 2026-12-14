@@ -54542,6 +54542,7 @@ if (wmOn('C145')){
     ui: (px, w) => (w || 600) + ' ' + px + 'px "Source Sans 3", system-ui, sans-serif'
   };
   const nf = n => Number(n).toLocaleString('en-GB');
+  const dayShort = iso => { try{ const d = new Date(iso + 'T12:00:00'); return d.getDate() + ' ' + MS[d.getMonth()]; }catch(e){ return ''; } };
   const dayLong = iso => { try{ return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); }catch(e){ return iso; } };
 
   /* ---------------- the year, from the log ---------------- */
@@ -54575,7 +54576,9 @@ if (wmOn('C145')){
     const photos = [], seen = new Set();
     for (const r of rows.slice().reverse()) for (const ph of ((rec(r.k) || {}).photos || [])) if (ph && ph.id && !seen.has(ph.id)){ seen.add(ph.id); photos.push({id: ph.id, up: ph.up ? 1 : 0, fy: ph.fy == null ? 50 : ph.fy, d: r.d}); }
     try{ const hp = wmHeroPhoto(); const i = hp ? photos.findIndex(p => p.id === hp.id) : -1; if (i > 0){ const [x] = photos.splice(i, 1); photos.unshift({...x, fy: hp.fy != null ? hp.fy : x.fy}); } }catch(e){}
-    return {yr, n: rows.length, m, days: days.size || new Set(rows.map(r => r.d)).size, regions: regions.size, top, big, best, feetUp, dogs, pats, photos, first: rows[0] || null,
+    /* the lists this year moved on (Joe's: Nuttalls +24, Wainwrights +15 ...), most moved first */
+    let lists = []; try{ const yk = new Set(rows.map(r => r.k)); lists = wm89Lists().map(o => ({id: o.l.id, name: o.l.name, d: o.d, t: o.t, yr: hillsIn(o.l.id).filter(h => yk.has(h.k)).length})).filter(o => o.yr && o.t > 3).sort((a, b) => b.yr - a.yr || b.d / b.t - a.d / a.t); }catch(e){}
+    return {yr, rows, lists, n: rows.length, m, days: days.size || new Set(rows.map(r => r.d)).size, regions: regions.size, top, big, best, feetUp, dogs, pats, photos, first: rows[0] || null,
       now: new Date().getFullYear() === yr ? new Date().getMonth() : 11};
   }
   function bestWords(S){
@@ -54592,6 +54595,13 @@ if (wmOn('C145')){
     const r = Math.max(w / iw, h / ih), sw = w / r, sh = h / r, sx = (iw - sw) / 2, sy = Math.max(0, Math.min(ih - sh, (ih - sh) * ((fy == null ? 50 : fy) / 100)));
     x.drawImage(img, sx, sy, sw, sh, X, Y, w, h);
   }
+  /* Joe, 14 Dec: "do we have the function to adjust the image shown". Where the photo sits (fx, fy, 0 to 100) and how close (z, 1 to 2.5) */
+  function coverZ(x, img, X, Y, w, h, fx, fy, z){
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; if (!iw || !ih) return;
+    const r = Math.max(w / iw, h / ih) * Math.max(1, z || 1), sw = w / r, sh = h / r;
+    const sx = (iw - sw) * ((fx == null ? 50 : fx) / 100), sy = (ih - sh) * ((fy == null ? 50 : fy) / 100);
+    x.drawImage(img, sx, sy, sw, sh, X, Y, w, h);
+  }
   function rr(x, X, Y, w, h, r){ r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function circle(x, img, cx, cy, r, ring, rw, fy){
     if (img){ x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); cover(x, img, cx - r, cy - r, r * 2, r * 2, fy); x.restore(); }
@@ -54604,10 +54614,15 @@ if (wmOn('C145')){
     x.textAlign = was; return w;
   }
   /* better-typography review (13 Dec): a 1080 px card shows at about a third of its size in a feed, so no text under 26 px here (about 9 pt on the phone) */
-  function label(x, t, X, y, col, px, align, maxW){ px = Math.max(26, px || 28); const T = String(t).toUpperCase(), wOf = p => { x.font = F.data(p, 600); return [...T].reduce((a, c) => a + x.measureText(c).width, 0) + p * 0.12 * (T.length - 1); };
+  function label(x, t, X, y, col, px, align, maxW){ px = Math.max(px && px < 26 ? 18 : 26, px || 28); const T = String(t).toUpperCase(), wOf = p => { x.font = F.data(p, 600); return [...T].reduce((a, c) => a + x.measureText(c).width, 0) + p * 0.12 * (T.length - 1); };
     if (maxW) while (px > 20 && wOf(px) > maxW) px -= 2; x.font = F.data(px, 600); x.fillStyle = col; return tracked(x, T, X, y, px * 0.12, align); }
   /* worst-case review (13 Dec): a long dog name keeps its first word rather than running into the next one */
-  function fitName(x, t, font, px, maxW, min){ t = String(t); if (fit(x, t, font, px, maxW, min) > min || x.measureText(t).width <= maxW) return t; const f = t.split(/\s+/)[0]; fit(x, f, font, px, maxW, min); return f; }
+  function fitName(x, t, font, px, maxW, min){ t = String(t); if (fit(x, t, font, px, maxW, min) > min || x.measureText(t).width <= maxW) return t; CUT.add(t); const f = t.split(/\s+/)[0]; fit(x, f, font, px, maxW, min); return f; }
+  /* Joe, 14 Dec: "If we know there is a problem with the pulled data can we ask for a nickname?" Names the card had to cut are
+     collected here; the sheet then asks for a short name, kept on the dog as nick and used on every card and in the video */
+  const CUT = new Set();
+  const dogName = d => (d && d.nick) || window.dogName(d);
+  const lblW = (x, t, p) => { const T = String(t).toUpperCase(); x.font = F.data(p, 600); return [...T].reduce((a, c) => a + x.measureText(c).width, 0) + p * 0.12 * (T.length - 1); };
   function noteAbove(S){ if (!bestWords(S)) return false; let s = -1, best = 0; for (let i = 0; i <= 12; i++){ const e = i < 12 && !S.m[i] && i <= S.now; if (e && s < 0) s = i; if (!e && s >= 0){ best = Math.max(best, i - s); s = -1; } } return best < 3; }
   function stamp(x, X, cy, t, col){
     x.save(); x.font = F.data(34, 600); const gap = 6, ch = [...t], w = ch.reduce((a, c) => a + x.measureText(c).width, 0) + gap * (ch.length - 1), bw = w + 48, bh = 70;
@@ -54616,10 +54631,10 @@ if (wmOn('C145')){
     x.restore(); x.textBaseline = 'alphabetic'; return bw;
   }
   /* Joe, 13 Dec: the year cards carry a small QR, like the Invite a friend card, so anyone who sees one can follow you */
-  const QR = 140;
+  const QR = 140; let QROFF = false;
   function myHandle(){ try{ return typeof fbHandle !== 'undefined' && fbHandle ? String(fbHandle) : ''; }catch(e){ return ''; } }
   function foot(x, W, y, light, H, noLabel){
-    const h = myHandle(), qr = !!(h && typeof drawQR === 'function' && typeof profileLink === 'function');
+    const h = myHandle(), qr = !QROFF && !!(h && typeof drawQR === 'function' && typeof profileLink === 'function');
     x.font = F.disp(44); x.textAlign = 'left'; let at = 70;
     for (const [i, c] of [...'WAYMARK'].entries()){ x.fillStyle = i < 3 ? (light ? PAPER : PINE) : (light ? ORANGE_D : RUST); x.fillText(c, at, y); at += x.measureText(c).width + 5; }
     const wordEnd = at;
@@ -54636,20 +54651,21 @@ if (wmOn('C145')){
     const lab = 'SCAN TO FOLLOW ME'; x.font = F.data(26, 600); const lw = [...lab].reduce((a, c) => a + x.measureText(c).width, 0) + 26 * 0.12 * (lab.length - 1);
     x.fillStyle = light ? ORANGE_D : RUST; tracked(x, lab, R - lw, y - 40, 26 * 0.12);
   }
-  const hasQR = () => !!(myHandle() && typeof drawQR === 'function');
+  const hasQR = () => !QROFF && !!(myHandle() && typeof drawQR === 'function');
   /* the months: bars from zero, the count on each, months to come outlined, the best months written into the widest gap */
   function bars(x, S, X, Y, w, h, c){
-    const top = noteAbove(S) ? 46 : 0; Y += top; h -= top;
-    const gap = Math.round(w * 0.016), bw = (w - gap * 11) / 12, mx = Math.max(1, ...S.m), num = 40, lab = 40, ch = h - num - lab;
+    /* break-ui, 14 Dec: a note above the bars must never squash them flat; with no room for both, the bars win */
+    const nA = noteAbove(S) && !c.noNote, top = nA && h - 46 - 80 >= 70 ? 46 : 0, dropNote = nA && !top; Y += top; h -= top;
+    const gap = Math.round(w * 0.016), bw = (w - gap * 11) / 12, mx = Math.max(1, ...S.m), num = 40, lab = 40, ch = h - num - lab, G = c.grow;
     S.m.forEach((v, i) => {
-      const bx = X + i * (bw + gap), fut = i > S.now, bh = v ? Math.max(8, v / mx * ch) : 6, by = Y + num + ch - bh;
+      const g = G ? G[i] : 1, bx = X + i * (bw + gap), fut = i > S.now, bh = v ? Math.max(8, v / mx * ch) * g : 6, by = Y + num + ch - bh;
       x.textAlign = 'center';
       if (fut && !v){ x.strokeStyle = c.zero; x.lineWidth = 3; x.setLineDash([8, 8]); rr(x, bx + 1.5, Y + num + ch - 40, bw - 3, 40, 6); x.stroke(); x.setLineDash([]); }
-      else { x.fillStyle = v ? c.bar : c.zero; rr(x, bx, by, bw, bh, Math.min(10, bw / 3)); x.fill(); }
-      if (v){ x.fillStyle = c.num; x.font = F.data(30, 600); x.fillText(nf(v), bx + bw / 2, by - 12); }
+      else { x.fillStyle = v ? (c.hi && v === mx ? c.hi : c.bar) : c.zero; rr(x, bx, by, bw, bh, Math.min(10, bw / 3)); x.fill(); }
+      if (v && g > 0.85){ x.globalAlpha = Math.min(1, (g - 0.85) / 0.15); x.fillStyle = c.num; x.font = F.data(30, 600); x.fillText(nf(v), bx + bw / 2, by - 12); x.globalAlpha = 1; }
       x.fillStyle = c.mon; x.font = F.data(28, 600); x.fillText('JFMAMJJASOND'[i], bx + bw / 2, Y + h - 6);
     });
-    const bwords = bestWords(S); if (!bwords) return;
+    const bwords = bestWords(S); if (!bwords || c.noNote || dropNote) return;
     /* widest run of empty months that are not still to come */
     let run = null, s = -1;
     for (let i = 0; i <= 12; i++){ const empty = i < 12 && !S.m[i] && i <= S.now; if (empty && s < 0) s = i; if (!empty && s >= 0){ if (!run || i - s > run.l) run = {s, l: i - s}; s = -1; } }
@@ -54657,14 +54673,22 @@ if (wmOn('C145')){
     if (run && run.l >= 3){
       const cx = X + (run.s + run.l / 2) * (bw + gap) - gap / 2, room = run.l * (bw + gap) - gap - 10;
       fit(x, bwords[1], F.hand, 44, room, 26); const px = parseInt(x.font.match(/(\d+)px/)[1], 10);
-      x.font = F.hand(px); x.fillText(bwords[0], cx, Y + num + ch * 0.45); x.fillText(bwords[1], cx, Y + num + ch * 0.45 + px * 1.05);
+      /* Joe, 14 Dec: "sitting on the line... hard to read". The second line (descenders too) stays 14 px clear of the empty months */
+      const y2 = Math.min(Y + num + ch * 0.45 + px * 1.05, Y + num + ch - 6 - 14 - px * 0.3);
+      x.font = F.hand(px); x.fillText(bwords[0], cx, y2 - px * 1.05); x.fillText(bwords[1], cx, y2);
     } else { x.textAlign = 'right'; fit(x, bwords.join(' '), F.hand, 42, w, 26); x.fillText(bwords.join(' '), X + w, Y - top + 34); }
     x.textAlign = 'left';
   }
   function stat(x, v, l, X, y, vcol, lcol, vpx, lpx, colW){ x.textAlign = 'left'; x.fillStyle = vcol; if (colW) fit(x, String(v), F.disp, vpx, colW - 20, vpx * 0.5); else x.font = F.disp(vpx); x.fillText(String(v), X, y); lpx = Math.max(26, lpx); String(l).split('\n').forEach((t, i) => label(x, t, X, y + lpx * 1.8 + i * lpx * 1.25, lcol, lpx, 'left', colW ? colW - 16 : 0)); }
   function heightLine(h){ const f = +h.f || Math.round((+h.h || 0) * 3.28084), mm = Math.round(+h.h || 0); return (typeof wm110M === 'function' && wm110M()) ? nf(mm) + ' m · ' + nf(f) + ' ft' : nf(f) + ' ft · ' + nf(mm) + ' m'; }
   function highlight(x, X, y, w, small, big, sub, c){
-    label(x, small, X, y, c.k, 26, 'left', w);
+    /* Joe, 14 Dec: a long list name (Hewitts of England, Wales and Ireland) wraps onto two lines rather than being cut */
+    let off = 0;
+    if (lblW(x, small, 22) > w && /\s/.test(String(small).trim())){ const ws = String(small).trim().split(/\s+/); let bi = 1, bw = 1e9; for (let i = 1; i < ws.length; i++){ const m = Math.max(lblW(x, ws.slice(0, i).join(' '), 24), lblW(x, ws.slice(i).join(' '), 24)); if (m < bw){ bw = m; bi = i; } }
+      /* the two lines are balanced, then both share one size so they read as one label */
+      let lp = 24; while (lp > 18 && bw * lp / 24 > w) lp -= 1;
+      label(x, ws.slice(0, bi).join(' '), X, y, c.k, lp, 'left', w); label(x, ws.slice(bi).join(' '), X, y + 30, c.k, lp, 'left', w); off = 30; y += off; }
+    else label(x, small, X, y, c.k, 26, 'left', w);
     x.fillStyle = c.v; x.textAlign = 'left'; let px = fit(x, big, F.disp, 46, w, 34), dy = 0;
     if (x.measureText(big).width > w){
       const ws = String(big).split(/\s+/); let best = null;
@@ -54673,11 +54697,11 @@ if (wmOn('C145')){
       else { fit(x, big, F.disp, 34, w, 18); x.fillText(big, X, y + 50); }
     } else x.fillText(big, X, y + 50);
     if (sub){ x.fillStyle = c.s; fit(x, sub, px => F.data(px, 500), 28, w, 22); x.fillText(sub, X, y + 90 + dy); }
-    return dy;
+    return dy + off;
   }
   /* worst-case review: a dog with no photo gets its first letter, never an empty ring */
   function dogDot(x, im, cx, cy, r, ring, rw, name, tint, ink){ if (!im){ x.fillStyle = tint; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.fillStyle = ink; x.font = F.disp(Math.round(r * 0.9)); x.textAlign = 'center'; x.fillText(([...String(name || '?')][0] || '?').toUpperCase(), cx, cy + r * 0.32); x.textAlign = 'left'; } circle(x, im, cx, cy, r, ring, rw, 50); }
-  function withName(x, name, maxW){ const full = 'With ' + name; x.font = F.data(26, 600); return x.measureText(full.toUpperCase()).width * 1.12 <= maxW ? full : 'With ' + String(name).split(/\s+/)[0]; }
+  function withName(x, name, maxW){ const full = 'With ' + name; x.font = F.data(26, 600); if (x.measureText(full.toUpperCase()).width * 1.12 > maxW) CUT.add(String(name)); return x.measureText(full.toUpperCase()).width * 1.12 <= maxW ? full : 'With ' + String(name).split(/\s+/)[0]; }
   /* Joe, 14 Dec: "I have two dogs and would like both evie and koda to be able to feature ... think of it as a son or daughter".
      Every dog walked that year gets a row: photo, name, hills. Three or more in a post share one row of photos. */
   function dogRows(x, S, A, X, y, w, c, ring, tint){
@@ -54686,18 +54710,18 @@ if (wmOn('C145')){
     if (L.length > 2){
       /* three or four dogs: two to a row, each with its photo, name and hills */
       const cwid = (w - 12) / 2;
-      L.forEach((o, i) => { const cx = X + (i % 2) * (cwid + 12), cy = y + 46 + Math.floor(i / 2) * 66;
+      L.forEach((o, i) => { const cx = X + (i % 2) * (cwid + 12), cy = y + 46 + Math.floor(i / 2) * 74;
         dogDot(x, A.dogs[o.d.id], cx + 24, cy, 24, ring, 4, dogName(o.d), tint, c.k);
         const nm = fitName(x, dogName(o.d), F.disp, 30, cwid - 58, 22); x.fillStyle = c.v; x.fillText(nm, cx + 56, cy + 2);
         x.fillStyle = c.s; x.fillText(hillsFit(x, o.n, cwid - 58, 22), cx + 56, cy + 28); });
-      return 46 + (Math.ceil(L.length / 2) - 1) * 66 + 34; }
-    let cy = y + 46;
+      return 46 + (Math.ceil(L.length / 2) - 1) * 74 + 34; }
+    let cy = y + 48;   /* Joe, 14 Dec: "very close together". 16 px clear between the rings */
     for (const o of L){
       dogDot(x, A.dogs[o.d.id], X + 26, cy, 26, ring, 4, dogName(o.d), tint, c.k);
       const nm = fitName(x, dogName(o.d), F.disp, 36, w - 64 - 100, 26); x.fillStyle = c.v; x.fillText(nm, X + 64, cy + 12);
       const nw = x.measureText(nm).width; x.fillStyle = c.s; x.font = F.data(26, 500); x.fillText(nf(o.n) + (o.n === 1 ? ' hill' : ' hills'), X + 64 + nw + 14, cy + 10);
-      cy += 62; }
-    return cy - 62 + 26 - y;
+      cy += 72; }
+    return cy - 72 + 26 - y;
   }
   /* a dog's hills, kept inside its own space: drop "hills" before it would run into the next dog */
   function hillsFit(x, n, w, px){ let t = nf(n) + (n === 1 ? ' hill' : ' hills'); x.font = F.data(px, 500); if (x.measureText(t).width > w) t = nf(n); fit(x, t, p => F.data(p, 500), px, w, 18); return t; }
@@ -54705,19 +54729,44 @@ if (wmOn('C145')){
   function patchRow(x, A, X, y, size, max){ let at = X; for (const im of (A.pats || []).slice(0, max)){ try{ x.drawImage(im, at, y, size, size); }catch(e){} at += size + 14; } return at; }
   const nameOf = () => String((typeof fbName !== 'undefined' && fbName) || (fbUser && fbUser.name) || '').trim();
 
-  /* ---------------- A · Field log page ---------------- */
+  /* ---------------- A · Field log page ----------------
+     Joe, 14 Dec: "lots of clear space, how does this look with no dogs?" and "more responsive toggles for with and without dogs".
+     The card is a stack of blocks (months, highlights, dogs, patches); each can be turned off in the sheet, and the
+     space left over is shared out between them, so nothing is left as one empty hole. A new log with only a few hills
+     shows the hills themselves instead of an almost empty chart. */
+  if (!TI['movie']) TI['movie'] = '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/><path d="M4 8l4 0"/><path d="M4 16l4 0"/><path d="M4 12l16 0"/><path d="M16 8l4 0"/><path d="M16 16l4 0"/>';
+  if (!TI['player-play']) TI['player-play'] = '<path d="M7 4v16l13 -8z"/>';
+  if (!TI['arrows-move']) TI['arrows-move'] = '<path d="M18 9l3 3l-3 3"/><path d="M15 12h6"/><path d="M6 9l-3 3l3 3"/><path d="M3 12h6"/><path d="M9 18l3 3l3 -3"/><path d="M12 15v6"/><path d="M15 6l-3 -3l-3 3"/><path d="M12 3v6"/>';
+  const SHOW0 = {photo: 1, chart: 1, high: 1, big: 1, lists: 1, dogs: 1, patches: 1, qr: 1};
+  const on = (A, k) => !A.show || A.show[k] !== 0;
+  function hillList(x, S, X, y, w, max, c){
+    const L = S.rows.slice(0, max);
+    label(x, S.n === 1 ? 'The hill' : S.n <= max ? 'The hills' : 'The first ' + L.length, X, y, c.k, 26, 'left', w);
+    L.forEach((r, i) => { const yy = y + 58 + i * 52; x.fillStyle = c.s; x.font = F.data(26, 500); x.fillText(dayShort(r.d), X, yy);
+      x.fillStyle = c.v; fit(x, shortHill(r.h), F.disp, 40, w - 150, 26); x.fillText(shortHill(r.h), X + 150, yy); });
+    return 58 + (L.length - 1) * 52 + 16;
+  }
+  function dogStrip(x, S, A, X, y, w, c, ring, tint){
+    const L = S.dogs.slice(0, 4), n = L.length, cw2 = w / n, r = n > 2 ? 30 : 38;
+    label(x, n === 1 ? 'With ' + dogName(L[0].d) : 'With the dogs', X, y, c.k, 26, 'left', w);
+    L.forEach((o, i) => { const cx = X + i * cw2, cy = y + 30 + r;
+      dogDot(x, A.dogs[o.d.id] || (i === 0 ? A.dog : null), cx + r, cy, r, ring, 5, dogName(o.d), tint, c.k);
+      const tw = cw2 - r * 2 - 30; x.fillStyle = c.v; const nm = fitName(x, dogName(o.d), F.disp, n > 2 ? 34 : 42, tw, 24); x.fillText(nm, cx + r * 2 + 16, cy - 2);
+      x.fillStyle = c.s; x.fillText(hillsFit(x, o.n, tw, n > 2 ? 24 : 28), cx + r * 2 + 16, cy + 32); });
+    return 30 + r * 2;
+  }
   function drawA(x, W, H, S, A, story){
-    const oy = story ? 160 : 0;
+    const oy = story ? 160 : 0, c = {k: RUST, v: PINE, s: GREY};
     x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
     try{ drawContours(x, W, H, PINE, 0.07, 2); }catch(e){}
     const sw = stamp(x, 70, 110 + oy, S.yr + ' · FIELD LOG', RUST);
     x.fillStyle = RUST; x.font = F.hand(54); x.fillText('my year on the hills', 70 + sw + 26, 126 + oy);
-    const ph = A.photo, pw = story ? 470 : 430, hasPh = !!ph;
+    const ph = on(A, 'photo') ? A.photo : null, pw = story ? 470 : 430, hasPh = !!ph;
     if (hasPh){
       x.save(); x.translate(W - 62 - pw / 2, 190 + oy + (story ? 200 : 180)); x.rotate(0.05);
       const ih = story ? 330 : 290; x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 26; x.shadowOffsetY = 8;
       x.fillStyle = '#fff'; x.fillRect(-pw / 2, -(ih + 56) / 2, pw, ih + 56); x.shadowColor = 'transparent';
-      cover(x, ph, -pw / 2 + 16, -(ih + 56) / 2 + 16, pw - 32, ih, A.fy);
+      coverZ(x, ph, -pw / 2 + 16, -(ih + 56) / 2 + 16, pw - 32, ih, A.fx, A.fy, A.z);
       x.rotate(-0.09);
       if (A.tape){ const tw = 240, th = 78; x.shadowColor = 'rgba(0,0,0,.10)'; x.shadowBlur = 6; x.shadowOffsetY = 2; x.drawImage(A.tape, -tw / 2, -(ih + 56) / 2 - th / 2, tw, th); x.shadowColor = 'transparent'; }
       else { x.fillStyle = 'rgba(232,146,95,.6)'; x.fillRect(-70, -(ih + 56) / 2 - 22, 150, 44); }
@@ -54729,20 +54778,61 @@ if (wmOn('C145')){
     const sy = (story ? 740 : 700) + oy, cw = (W - 140) / 3;
     stat(x, nf(S.days), S.days === 1 ? 'day out' : 'days out', 70, sy, PINE, GREY, 64, 26, cw);
     stat(x, nf(S.regions), S.regions === 1 ? 'region' : 'regions', 70 + cw, sy, PINE, GREY, 64, 26, cw);
-    stat(x, (typeof wm110M === 'function' && wm110M()) ? nf(Math.round(S.feetUp / 3.28084)) : nf(S.feetUp), ((typeof wm110M === 'function' && wm110M()) ? 'm' : 'ft') + ' of summits\nstood on', 70 + cw * 2, sy, PINE, GREY, 64, 26, cw);
-    const many = S.dogs.length > 1;
-    bars(x, S, 70, sy + 100 + (story ? 40 : 0), W - 140, story ? (many ? 240 : 280) : (S.dogs.length > 2 ? 180 : many ? 200 : 240), {bar: RUST, num: RUST, mon: PINE, zero: 'rgba(20,51,45,.16)', note: RUST});
-    const hy = sy + (story ? (many ? 430 : 470) : (S.dogs.length > 2 ? 330 : many ? 350 : 390)), hw = (W - 140 - 48) / 3, c = {k: RUST, v: PINE, s: GREY};
-    let dh = 0;
-    const hdy = S.top ? highlight(x, 70, hy, hw, 'Highest', shortHill(S.top.h), heightLine(S.top.h), c) : 0;
-    if (S.big && S.big.n > 1) highlight(x, 70 + hw + 24, hy, hw, 'Biggest day', S.big.n + ' hills', dayLong(S.big.d), c);
-    else if (S.first) highlight(x, 70 + hw + 24, hy, hw, 'First', hillName(S.first.h), dayLong(S.first.d), c);
-    const dog = S.dogs[0];
-    if (many) dh = dogRows(x, S, A, 70 + (hw + 24) * 2, hy, hw + 20, c, RUST, 'rgba(168,67,26,.12)');
-    else if (dog){ const X = 70 + (hw + 24) * 2; dogDot(x, A.dog, X + 52, hy + 40, 48, RUST, 6, dogName(dog.d), 'rgba(168,67,26,.12)', RUST);
-      highlight(x, X + 120, hy, hw - 120, withName(x, dogName(dog.d), hw - 120), nf(dog.n) + (dog.n === 1 ? ' hill' : ' hills'), '', c); }
-    else if (S.pats.length) highlight(x, 70 + (hw + 24) * 2, hy, hw, 'Patches', S.pats.length + ' earned', '', c);
-    if (story && S.pats.length){ const py = Math.max(hy + 150 + hdy, hy + dh + 30); label(x, S.pats.length + (S.pats.length === 1 ? ' patch earned' : ' patches earned'), 70, py, RUST, 26); patchRow(x, A, 70, py + 20, hdy || dh > 150 ? 72 : 84, hasQR() ? (hdy || dh > 150 ? 5 : 8) : 9); }
+    stat(x, (typeof wm110M === 'function' && wm110M()) ? nf(Math.round(S.feetUp / 3.28084)) + ' m' : nf(S.feetUp) + ' ft', 'of summits\nstood on', 70 + cw * 2, sy, PINE, GREY, 64, 26, cw);
+    const few = S.n < 6, Wc = W - 140;
+    const hi = [];
+    if (on(A, 'high') && S.top) hi.push({k: 'Highest', v: shortHill(S.top.h), s: heightLine(S.top.h)});
+    if (on(A, 'big')){ if (S.big && S.big.n > 1) hi.push({k: 'Biggest day', v: S.big.n + ' hills', s: dayLong(S.big.d)}); else if (S.first && S.n > 1) hi.push({k: 'First of the year', v: shortHill(S.first.h), s: dayLong(S.first.d)}); }
+    const LS = on(A, 'lists') && S.lists && S.lists[0] ? S.lists[0] : null;
+    const dogsOn = on(A, 'dogs') && S.dogs.length > 0, patsOn = on(A, 'patches') && S.pats.length > 0 && A.pats.length > 0, chartOn = on(A, 'chart');
+    if (!story){
+      /* the post: the months, then a row of highlights. With dogs, they take the right-hand third and the list
+         sits under the highlights; without, the list is the third highlight and the patches go underneath. */
+      let y = sy + 100;
+      /* Joe: untick the QR and the card should use the room it leaves */
+      const QX = hasQR() ? 0 : 76;
+      if (chartOn){ if (few){ y += hillList(x, S, 70, y + 26, Wc, 4, c) + 80; } else { const h = (dogsOn ? 150 : patsOn ? 190 : 230) + QX; bars(x, S, 70, y, Wc, h, {bar: RUST, num: RUST, mon: PINE, zero: 'rgba(20,51,45,.16)', note: RUST}); y += h + (dogsOn ? 44 : 50); } }
+      else y += 20;
+      const hy = y, Lw = dogsOn ? (Wc - 24) * 2 / 3 : Wc;
+      /* the list takes a highlight's place when there's a free one: the third column without dogs, or when Biggest day is switched off */
+      const cols = hi.slice(); if (LS && cols.length < (dogsOn ? 2 : 3)) cols.push({k: LS.name, v: nf(LS.d) + ' of ' + nf(LS.t), s: '+' + nf(LS.yr) + ' this year'});
+      let hdy = 0; if (cols.length){ const w = (Lw - 24 * (cols.length - 1)) / cols.length; cols.forEach((o, i) => { hdy = Math.max(hdy, highlight(x, 70 + i * (w + 24), hy, w, o.k, o.v, o.s, c)); }); }
+      let ly = hy + (cols.length ? 140 + hdy : 0);
+      if (dogsOn){ const X = 70 + Lw + 24; if (S.dogs.length === 1){ const dog = S.dogs[0]; dogDot(x, A.dogs[dog.d.id] || A.dog, X + 44, hy + 40, 40, RUST, 6, dogName(dog.d), 'rgba(168,67,26,.12)', RUST); highlight(x, X + 100, hy, Wc - Lw - 24 - 100, withName(x, dogName(dog.d), Wc - Lw - 124), nf(dog.n) + (dog.n === 1 ? ' hill' : ' hills'), '', c); }
+        else dogRows(x, S, A, X, hy, Wc - Lw - 4, c, RUST, 'rgba(168,67,26,.12)');
+      }
+      else if (patsOn){ const py = Math.min(ly - 10, H - 52 - (QX ? 100 : 140)); label(x, S.pats.length + (S.pats.length === 1 ? ' patch' : ' patches'), 70, py + 30, RUST, 26); label(x, 'earned', 70, py + 62, RUST, 26); patchRow(x, A, 250, py, 64, Math.floor((W - 70 - (QX ? 0 : QR + 30) - 250) / 78)); }
+    } else {
+      /* the story: blocks down the page, the space left over shared between them */
+      const B = [];
+      if (chartOn) B.push(few ? {k: 'list', h: 58 + (Math.min(S.n, 6) - 1) * 52 + 16} : {k: 'chart', h: 260, min: 180});
+      const cols = hi.slice(); if (LS) cols.push({k: LS.name, v: nf(LS.d) + ' of ' + nf(LS.t), s: '+' + nf(LS.yr) + ' this year'});
+      /* a long hill name in a narrow column takes two lines: count them up front (break-ui) */
+      if (cols.length){ const cwH = (Wc - 24 * (cols.length - 1)) / cols.length; x.font = F.disp(34); const big2 = cols.some(o => x.measureText(String(o.v)).width > cwH), lab2 = cols.some(o => lblW(x, o.k, 22) > cwH); B.push({k: 'high', h: 130 + (big2 ? 40 : 0) + (lab2 ? 30 : 0)}); }
+      /* break-ui: three or more dogs beside the patches squeezed names to 'Pepp'. Then dogs and patches get a row each */
+      if (dogsOn && patsOn && S.dogs.length > 2){ B.push({k: 'mixd', h: 30 + 84 + 8}); B.push({k: 'mixp', h: 78}); }
+      else if (dogsOn || patsOn) B.push({k: 'mix', h: 30 + 84 + 8});
+      const top = sy + 100, bottom = H - 210 - (hasQR() ? 130 : 96);
+      const G0 = B.length > 3 ? 30 : 40; let need = B.reduce((a, b) => a + b.h, 0) + G0 * (B.length - 1);
+      const ch = B.find(b => b.k === 'chart'); if (ch && B.length > 3) ch.min = 140; if (ch && need > bottom - top){ const cut = Math.min(ch.h - ch.min, need - (bottom - top)); ch.h -= cut; need -= cut; }
+      const gap = B.length > 1 ? Math.min(90, Math.max(30, (bottom - top - B.reduce((a, b) => a + b.h, 0)) / (B.length - 1 + 0.5))) : 0;
+      let y = top + Math.min(50, gap * 0.25);
+      for (const b of B){
+        if (b.k === 'chart') bars(x, S, 70, y, Wc, b.h, {bar: RUST, num: RUST, mon: PINE, zero: 'rgba(20,51,45,.16)', note: RUST});
+        else if (b.k === 'list') hillList(x, S, 70, y + 26, Wc, 6, c);
+        else if (b.k === 'high'){ const n = cols.length, w = (Wc - 24 * (n - 1)) / n; let dy = 0; cols.forEach((o, i) => { dy = Math.max(dy, highlight(x, 70 + i * (w + 24), y + 26, w, o.k, o.v, o.s, c)); }); y += Math.max(0, dy - (b.h - 130)); }
+        else if (b.k === 'mixd') dogStrip(x, S, A, 70, y + 26, Wc, c, RUST, 'rgba(168,67,26,.12)');
+        else if (b.k === 'mixp'){ /* Joe: "this is overlapping". The label sits beside the row, as on the post, so the row ends well above the footer */
+          const pl = S.pats.length + (S.pats.length === 1 ? ' patch' : ' patches'); let pp = 26; while (pp > 18 && lblW(x, pl, pp) > 165) pp--; label(x, pl, 70, y + 30, RUST, pp, 'left', 165); label(x, 'earned', 70, y + 62, RUST, pp, 'left', 165); patchRow(x, A, 250, y, 70, Math.floor((Wc - 180 - (hasQR() ? QR + 30 : 0) + 14) / 84)); }
+        else if (b.k === 'mix'){
+          /* dogs and patches share the row when both are on */
+          const dw = dogsOn && patsOn ? Math.min(Wc * 0.55, 240 * Math.min(4, S.dogs.length)) : Wc;
+          if (dogsOn) dogStrip(x, S, A, 70, y + 26, dw, c, RUST, 'rgba(168,67,26,.12)');
+          if (patsOn){ const X = dogsOn ? 70 + dw + 30 : 70, pw = 70 + Wc - X, sz = dogsOn ? 70 : 84; label(x, S.pats.length + (S.pats.length === 1 ? ' patch' : ' patches') + (dogsOn ? '' : ' earned'), X, y + 26, RUST, 26, 'left', pw); patchRow(x, A, X, y + 46, sz, Math.floor((pw + 14) / (sz + 14))); }
+        }
+        y += b.h + gap;
+      }
+    }
     foot(x, W, story ? H - 210 : H - 52, false, H);
   }
   /* ---------------- B · Pine ---------------- */
@@ -54762,20 +54852,20 @@ if (wmOn('C145')){
     stat(x, nf(S.n), S.n === 1 ? 'hill' : 'hills', 70, ly + 130, PAPER, SAGE, 120, 28, cw);
     stat(x, nf(S.days), S.days === 1 ? 'day out' : 'days out', 70 + cw, ly + 130, PAPER, SAGE, 120, 28, cw);
     stat(x, nf(S.regions), S.regions === 1 ? 'region' : 'regions', 70 + cw * 2, ly + 130, PAPER, SAGE, 120, 28, cw);
-    const by = ly + 250 + (story ? 40 : 0);
-    bars(x, S, 70, by, W - 140, story ? 330 : 300, {bar: BAR_D, num: ORANGE_D, mon: SAGE, zero: 'rgba(185,208,196,.28)', note: ORANGE_D});
-    const hy = by + (story ? 380 : 350), hw = (W - 140 - 40) / 2, c = {k: ORANGE_D, v: PAPER, s: SAGE};
+    const by = ly + 250 + (story ? 40 : 0), QX = 0;   /* Pine has no room to move down: without the QR its patch row runs on to 7 instead */
+    bars(x, S, 70, by, W - 140, (story ? 330 : 300) + QX, {bar: BAR_D, num: ORANGE_D, mon: SAGE, zero: 'rgba(185,208,196,.28)', note: ORANGE_D});
+    const hy = by + (story ? 380 : 350) + QX, hw = (W - 140 - 40) / 2, c = {k: ORANGE_D, v: PAPER, s: SAGE};
     const hdy = S.top ? highlight(x, 70, hy, hw, 'Highest', shortHill(S.top.h), heightLine(S.top.h), c) : 0, sh = story ? hdy : Math.min(hdy, 24);
     if (S.big && S.big.n > 1) highlight(x, 70 + hw + 40, hy, hw, 'Biggest day', S.big.n + ' hills', dayLong(S.big.d), c);
-    if (S.pats.length){ const tight = !story && hdy > 0, py = hy + (tight ? 150 : 140 + sh), pz = tight ? 64 : 90; label(x, S.pats.length + (S.pats.length === 1 ? ' patch' : ' patches'), 70, py + (tight ? 28 : 40), ORANGE_D, 26); label(x, 'earned', 70, py + (tight ? 58 : 74), ORANGE_D, 26); patchRow(x, A, 260, py, pz, hasQR() && !story ? 5 : 7); }
-    if (story && S.dogs.length){ const dy = hy + sh + (S.pats.length ? 265 : 140); let X = 70; for (const o of S.dogs.slice(0, 3)){ const im = A.dogs[o.d.id]; dogDot(x, im, X + 44, dy + 44, 44, ORANGE_D, 5, dogName(o.d), 'rgba(232,146,95,.18)', ORANGE_D); x.fillStyle = PAPER; const dn = fitName(x, dogName(o.d), F.disp, 40, 190, 26); x.fillText(dn, X + 110, dy + 40); x.fillStyle = SAGE; x.font = F.data(28); x.fillText(nf(o.n) + (o.n === 1 ? ' hill' : ' hills'), X + 110, dy + 78); X += 320; } }
+    if (S.pats.length && on(A, 'patches')){ const tight = !story && hdy > 0, py = hy + (tight ? 150 : 140 + sh), pz = tight ? 64 : 90; label(x, S.pats.length + (S.pats.length === 1 ? ' patch' : ' patches'), 70, py + (tight ? 28 : 40), ORANGE_D, 26); label(x, 'earned', 70, py + (tight ? 58 : 74), ORANGE_D, 26); patchRow(x, A, 260, py, pz, hasQR() && !story ? 5 : 7); }
+    if (story && S.dogs.length && on(A, 'dogs')){ const dy = hy + sh + (S.pats.length ? 265 : 140); let X = 70; for (const o of S.dogs.slice(0, 3)){ const im = A.dogs[o.d.id]; dogDot(x, im, X + 44, dy + 44, 44, ORANGE_D, 5, dogName(o.d), 'rgba(232,146,95,.18)', ORANGE_D); x.fillStyle = PAPER; const dn = fitName(x, dogName(o.d), F.disp, 40, 190, 26); x.fillText(dn, X + 110, dy + 40); x.fillStyle = SAGE; x.font = F.data(28); x.fillText(nf(o.n) + (o.n === 1 ? ' hill' : ' hills'), X + 110, dy + 78); X += 320; } }
     foot(x, W, story ? H - 210 : H - 52, true, H, !story);
   }
   /* ---------------- C · Photo first ---------------- */
   function drawC(x, W, H, S, A, story){
     x.fillStyle = PINE; x.fillRect(0, 0, W, H);
-    const phH = story ? 1050 : 690;
-    if (A.photo) cover(x, A.photo, 0, 0, W, phH, A.fy);
+    const phH = (story ? 1050 : 690) + (hasQR() ? 0 : (story ? 80 : 60));
+    if (A.photo) coverZ(x, A.photo, 0, 0, W, phH, A.fx, A.fy, A.z);
     /* better-colors review (13 Dec): white words over a photo need a dependable ground. The pine is at least .72 behind the title, whatever the photo */
     const g = x.createLinearGradient(0, phH * 0.18, 0, phH); g.addColorStop(0, 'rgba(20,51,45,0)'); g.addColorStop(0.45, 'rgba(20,51,45,.72)'); g.addColorStop(0.75, 'rgba(20,51,45,.9)'); g.addColorStop(1, PINE);
     x.fillStyle = g; x.fillRect(0, 0, W, phH + 2);
@@ -54799,14 +54889,23 @@ if (wmOn('C145')){
       else { /* worst-case review: never below 24px; a very long name takes a second line */ const ws = T.split(' '); let a = ws.shift(); while (ws.length && x.measureText(a + ' ' + ws[0]).width * 1.12 <= room) a += ' ' + ws.shift();
         tracked(x, a, 70 + vw + 20, hy - 22, lp * 0.12); tracked(x, ws.join(' '), 70 + vw + 20, hy + 12, lp * 0.12); } }
     const ry = gy + 230; let X = 70;
-    const nd = Math.min(4, S.dogs.length), step = nd <= 2 ? 330 : nd === 3 ? 300 : 235, rr0 = nd === 4 ? 42 : 55;
-    for (const o of S.dogs.slice(0, 4)){ dogDot(x, A.dogs[o.d.id], X + rr0, ry + 55, rr0, ORANGE_D, 5, dogName(o.d), 'rgba(232,146,95,.18)', ORANGE_D); x.fillStyle = PAPER; const dn = fitName(x, dogName(o.d), F.disp, nd === 4 ? 36 : 44, step - rr0 * 2 - 36, 24); x.fillText(dn, X + rr0 * 2 + 18, ry + 50); x.fillStyle = SAGE; x.fillText(hillsFit(x, o.n, step - rr0 * 2 - 36, nd === 4 ? 24 : 28), X + rr0 * 2 + 18, ry + 88); X += step; }
-    if (S.pats.length && X < W - 300){ const end = patchRow(x, Object.assign({}, A, {pats: A.pats.filter((_, i) => i !== A.pick)}), X, ry + 18, 74, 2); x.fillStyle = PAPER; x.font = F.disp(44); x.fillText(nf(S.pats.length), end + 6, ry + 50); x.fillStyle = SAGE; x.font = F.data(28); x.fillText(S.pats.length === 1 ? 'patch' : 'patches', end + 6, ry + 88); }
+    const nd = on(A, 'dogs') ? Math.min(4, S.dogs.length) : 0, step = nd <= 2 ? 330 : nd === 3 ? 300 : 235, rr0 = nd === 4 ? 42 : 55;
+    for (const o of S.dogs.slice(0, nd)){ dogDot(x, A.dogs[o.d.id], X + rr0, ry + 55, rr0, ORANGE_D, 5, dogName(o.d), 'rgba(232,146,95,.18)', ORANGE_D); x.fillStyle = PAPER; const dn = fitName(x, dogName(o.d), F.disp, nd === 4 ? 36 : 44, step - rr0 * 2 - 36, 24); x.fillText(dn, X + rr0 * 2 + 18, ry + 50); x.fillStyle = SAGE; x.fillText(hillsFit(x, o.n, step - rr0 * 2 - 36, nd === 4 ? 24 : 28), X + rr0 * 2 + 18, ry + 88); X += step; }
+    if (S.pats.length && on(A, 'patches') && X < W - 300){ const end = patchRow(x, Object.assign({}, A, {pats: A.pats.filter((_, i) => i !== A.pick)}), X, ry + 18, 74, 2); x.fillStyle = PAPER; x.font = F.disp(44); x.fillText(nf(S.pats.length), end + 6, ry + 50); x.fillStyle = SAGE; x.font = F.data(28); x.fillText(S.pats.length === 1 ? 'patch' : 'patches', end + 6, ry + 88); }
     foot(x, W, story ? H - 210 : H - 52, true, H);
   }
 
   /* ---------------- assets ---------------- */
   const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); try{ im.crossOrigin = 'anonymous'; }catch(e){} im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  /* a patch with no picture art: its badge in pine on a paper disc with a rust ring, so it reads on paper and on pine */
+  async function c145Badge(p){
+    if (typeof patchBadge !== 'function') return null; let svg = ''; try{ svg = patchBadge(p) || ''; }catch(e){ return null; } if (!svg) return null;
+    svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ').replace(/^(<svg[^>]*>)/, '$1<style>.pbfeed{display:none}</style>').replace(/currentColor/g, PINE).replace(/var\(--font-data\)/g, "'Source Code Pro',ui-monospace,monospace");
+    const art = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)); if (!art) return null;
+    const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d');
+    x.fillStyle = PAPER; x.beginPath(); x.arc(300, 300, 290, 0, Math.PI * 2); x.fill(); x.strokeStyle = RUST; x.lineWidth = 22; x.stroke();
+    x.drawImage(art, 75, 75, 450, 450); return c;
+  }
   async function c145Assets(S, phIdx){
     const A = {photo: null, fy: 50, av: null, dog: null, dogs: {}, pats: [], patNames: [], pick: 0, tape: null};
     try{ if (typeof WM_TAPE !== 'undefined' && WM_TAPE[0]) A.tape = await load(WM_TAPE[0]); }catch(e){}
@@ -54815,18 +54914,172 @@ if (wmOn('C145')){
     try{ A.av = await load((typeof prof !== 'undefined' && prof && prof.avHi) || myAvatar()); }catch(e){}
     for (const o of S.dogs.slice(0, 4)){ try{ const d = o.d; if (d.cov && d.cov.id) A.dogs[d.id] = await load(await photoSrc(d.cov)); }catch(e){} }
     A.dog = S.dogs[0] ? A.dogs[S.dogs[0].d.id] || null : null;
-    for (const p of S.pats.slice(0, 8)){ let im = await load(p.art ? 'patches/' + p.art + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : '') : 'patches/' + p.id + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : ''));
+    for (const p of S.pats.slice(0, 12)){ let im = await load(p.art ? 'patches/' + p.art + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : '') : 'patches/' + p.id + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : ''));
       /* only the drawn patch art: the plain stand-in badge is too small to read at this size */
+      /* Joe, 14 Dec: "if you have earned 8 patches ... it only shows 6". A patch with no picture art uses its badge */
+      if (!im) try{ im = await c145Badge(p); }catch(e){}
       if (im){ A.pats.push(im); A.patNames.push(String(p.label || p.name || 'Patch')); } }
+    /* Joe, 14 Dec: "typically peoples highest mountain will have a patch, please make sure we include the patch on the video" */
+    try{ if (S.top){ const tp = patches().find(p => p.id === 'summit-' + S.top.k && p.got); if (tp){ let im = await load(tp.art ? 'patches/' + tp.art + '.png' + (typeof PATCH_Q === 'string' ? PATCH_Q : '') : ''); if (!im) im = await c145Badge(tp); A.topPat = im || null; } } }catch(e){}
     return A;
   }
   async function c145Fonts(){ try{ if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load('64px Wildkins'), document.fonts.load('32px "Source Code Pro"'), document.fonts.load('600 32px "Source Code Pro"'), document.fonts.load('40px Caveat')]); }catch(e){} }
   function c145Draw(kind, size, S, A){
     const W = 1080, H = size === 'story' ? 1920 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.textBaseline = 'alphabetic';
+    const x = c.getContext('2d'); x.textBaseline = 'alphabetic'; QROFF = !!(A && A.show && A.show.qr === 0);
     (kind === 'C' ? drawC : kind === 'B' ? drawB : drawA)(x, W, H, S, A, size === 'story');
     return c;
   }
+  /* ---------------- the year as a short film ----------------
+     Joe, 14 Dec: "is there anyway we could generate videos for people like a Spotify wrapped sort of thing that they can view or upload?"
+     A 9:16 film drawn frame by frame from the same year: the number counts up, the months grow, the highest hill,
+     the dogs, the lists, the patches, then the Field log card to finish on (with the QR). About 18 seconds. */
+  const E = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 4);           /* strong ease-out */
+  const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  function filmPlan(S, A){
+    const P = [['open', 2.2], ['count', 2.6], ['months', 3.4], ['high', 2.8]];
+    if (on(A, 'dogs') && S.dogs.length) P.push(['dogs', 2.4]);
+    if (on(A, 'lists') && S.lists.length) P.push(['lists', 2.4]);
+    if (on(A, 'patches') && S.pats.length && A.pats.length) P.push(['pats', 2.2]);
+    P.push(['end', 3.4]);
+    let t = 0; return P.map(([k, d]) => { const o = {k, a: t, b: t + d}; t += d; return o; });
+  }
+  let TRAIL = null;
+  function filmTrail(){
+    if (TRAIL) return TRAIL;
+    /* a footpath along the foot of the frame, left to right over the film, below the words */
+    const K = [[40, 1790], [190, 1740], [340, 1815], [500, 1760], [660, 1830], [820, 1765], [960, 1810], [1050, 1775]];
+    const out = []; for (let i = 0; i < K.length - 1; i++){ const p0 = K[Math.max(0, i - 1)], p1 = K[i], p2 = K[i + 1], p3 = K[Math.min(K.length - 1, i + 2)];
+      for (let t = 0; t < 1; t += 1 / 40){ const t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => 0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } }
+    out.push(K[K.length - 1]); return (TRAIL = out);
+  }
+  function filmLength(S, A){ const P = filmPlan(S, A); return P[P.length - 1].b; }
+  /* ===== round 6 (14 Dec, Joe): "the video needs more colours, more life, more fun! this is a celebration of your year ... an advert for
+     WayMark subtly". After the Wrapped references he sent: one idea per scene, each scene its own full colour, big numbers that land with a
+     bounce, a pattern moving behind. Everything is WayMark's own: brand colours only (pine, moss, burnt orange, gold, berry, slate, cream,
+     all from the brand book and the bag colours), flat fills, no gradients; the patterns are the patches' sun rays, summit contour rings
+     and waymark dots; the walking line still walks the foot of every scene; each new scene opens as a circle from the walker.
+     It ends on your card, with one quiet line: Make yours free at waymark.it.com. ===== */
+  const FC = {pine: '#14332D', moss: '#2C5F55', rust: '#A8431A', gold: '#E5B86C', berry: '#7A2048', slate: '#4F6385', cream: '#F3EFE6', lor: '#EE9A62', sage: '#B9D0C4'};
+  const LOOK = {
+    open: {bg: FC.pine, ink: FC.cream, acc: FC.lor, soft: '#24483F', sub: FC.sage},
+    count: {bg: FC.rust, ink: FC.cream, acc: FC.gold, soft: '#B5502A', sub: '#F6DCCB'},
+    months: {bg: FC.gold, ink: FC.pine, acc: FC.rust, soft: '#D9AA58', sub: '#3E4A35'},
+    high: {bg: FC.slate, ink: FC.cream, acc: FC.gold, soft: '#5A6F93', sub: '#DCE3EE'},
+    dogs: {bg: FC.berry, ink: FC.cream, acc: FC.lor, soft: '#89305A', sub: '#F2D3DF'},
+    lists: {bg: FC.moss, ink: FC.cream, acc: FC.lor, soft: '#346A5F', sub: FC.sage},
+    pats: {bg: FC.cream, ink: FC.pine, acc: FC.rust, soft: '#E7DFCC', sub: '#4A5B55'},
+    end: {bg: FC.pine, ink: FC.cream, acc: FC.lor, soft: '#24483F', sub: FC.sage}
+  };
+  const BK = t => { t = Math.max(0, Math.min(1, t)); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };   /* lands with a small overshoot */
+  function fRays(x, cx, cy, n, rot, col){ x.save(); x.fillStyle = col; x.translate(cx, cy); x.rotate(rot); const R = 2400, a = Math.PI / n;
+    for (let i = 0; i < n; i++){ x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, i * 2 * a, i * 2 * a + a); x.closePath(); x.fill(); } x.restore(); }
+  function fRings(x, cx, cy, n, gap, ph, col, lw){ x.save(); x.strokeStyle = col; x.lineWidth = lw || 6;
+    for (let k = 0; k < n; k++){ const r0 = ((k + ph) % n) * gap + 40; x.beginPath();
+      for (let j = 0; j <= 96; j++){ const th = j / 96 * Math.PI * 2, r = r0 + (14 + r0 * 0.05) * Math.sin(3 * th + k * 0.9) + (8 + r0 * 0.03) * Math.sin(5 * th - k * 1.3);
+        const px = cx + r * Math.cos(th), py = cy + r * 0.9 * Math.sin(th); j ? x.lineTo(px, py) : x.moveTo(px, py); }
+      x.closePath(); x.stroke(); } x.restore(); }
+  function fDots(x, t, col){ x.save(); x.fillStyle = col; for (let i = 0; i < 9; i++) for (let j = 0; j < 15; j++){ const px = 60 + i * 120 + (j % 2) * 60, py = ((j * 140 + t * 60) % 2100) - 90; x.beginPath(); x.arc(px, py, 16, 0, Math.PI * 2); x.fill(); } x.restore(); }
+  function fBits(x, t, cols){ /* little summit flags falling: a celebration, kept to a handful */
+    x.save(); for (let i = 0; i < 26; i++){ const r = Math.sin(i * 91.7) * 0.5 + 0.5, s = Math.sin(i * 12.9) * 0.5 + 0.5, px = 40 + r * 1000 + Math.sin(t * 2 + i) * 30, py = -60 + ((s * 1900 + t * (260 + 140 * r)) % 2000);
+      x.save(); x.translate(px, py); x.rotate(t * (1 + r) * 2 + i); x.fillStyle = cols[i % cols.length]; x.beginPath(); x.moveTo(0, -18); x.lineTo(16, 12); x.lineTo(-16, 12); x.closePath(); x.fill(); x.restore(); }
+    x.restore(); }
+  function filmFrame(x, S, A, T){
+    const W = 1080, H = 1920, P = filmPlan(S, A);
+    const si = Math.max(0, P.findIndex(p => T >= p.a && T < p.b)), sc = T >= P[P.length - 1].b ? P[P.length - 1] : P[si], t = T - sc.a, d = sc.b - sc.a;
+    const L = LOOK[sc.k] || LOOK.open, prev = P[P.indexOf(sc) - 1], Lp = prev ? LOOK[prev.k] : null;
+    const pts = filmTrail(), len = filmLength(S, A), f = Math.min(1, T / (len - 3.4)), hn = Math.max(2, Math.round(f * (pts.length - 1))), head = pts[hn];
+    x.save();
+    /* the ground: each scene opens as a circle of its colour from the walker */
+    if (Lp && t < 0.55){ x.fillStyle = Lp.bg; x.fillRect(0, 0, W, H); x.fillStyle = L.bg; x.beginPath(); x.arc(head[0], head[1], 2300 * E(t / 0.55), 0, Math.PI * 2); x.fill(); }
+    else { x.fillStyle = L.bg; x.fillRect(0, 0, W, H); }
+    const ga = Lp ? E(seg(t, 0.2, 0.7)) : 1;
+    x.globalAlpha = ga;
+    /* the pattern behind */
+    if (sc.k === 'open' || sc.k === 'end') fRings(x, W / 2, 900, 12, 110, T * 0.5, L.soft, 7);
+    else if (sc.k === 'count') fRays(x, W / 2, 860, 18, T * 0.12, L.soft);
+    else if (sc.k === 'months') fRings(x, 980, 260, 9, 120, T * 0.4, L.soft, 6);
+    else if (sc.k === 'high') fRings(x, W / 2, 760, 12, 100, T * 0.45, L.soft, 6);
+    else if (sc.k === 'dogs') fDots(x, T, L.soft);
+    else if (sc.k === 'lists') fRays(x, -120, 1900, 14, -T * 0.08, L.soft);
+    else if (sc.k === 'pats') fRays(x, W / 2, 1150, 22, T * 0.1, L.soft);
+    x.globalAlpha = 1;
+    /* the walking line along the foot */
+    if (sc.k !== 'end'){ x.save(); x.globalAlpha = 0.55 * ga; x.strokeStyle = L.ink; x.lineWidth = 7; x.lineCap = 'round'; x.setLineDash([2, 20]);
+      x.beginPath(); pts.slice(0, hn + 1).forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+      x.fillStyle = L.acc; x.beginPath(); x.arc(head[0], head[1], 13, 0, Math.PI * 2); x.fill(); x.strokeStyle = L.bg; x.lineWidth = 5; x.stroke(); x.restore(); }
+    /* Joe, 14 Dec: "The video needs to consistently include the waymark branding and website address, incase someone screenshots a
+       specific moment ... obvious but not the whole focus". A small lockup on every scene, inside Instagram's safe area (below its top bar) */
+    if (sc.k !== 'end'){ x.save(); x.globalAlpha = 0.92 * (Lp && t < 0.55 ? E(seg(t, 0.3, 0.55)) : 1); x.font = F.disp(40); x.textAlign = 'left'; let at = 70; const by0 = 300;
+      for (const [i, ch] of [...'WAYMARK'].entries()){ x.fillStyle = i < 3 ? L.ink : L.acc; x.fillText(ch, at, by0); at += x.measureText(ch).width + 4; }
+      x.font = F.data(28, 600); x.fillStyle = L.ink; x.textAlign = 'right'; x.fillText('waymark.it.com/year', W - 70, by0 - 4); x.restore(); }
+    const fadeOut = sc.k === 'end' ? 1 : 1 - seg(t, d - 0.22, d), t0 = Lp ? 0.25 : 0;
+    x.globalAlpha = fadeOut; x.textAlign = 'left';
+    const mid = (txt, y, font, col) => { x.font = font; x.fillStyle = col; x.textAlign = 'center'; x.fillText(txt, W / 2, y); x.textAlign = 'left'; };
+    const cmid = (txt, y, font, col) => { x.font = font; x.fillStyle = col; x.textAlign = 'center'; x.fillText(txt, 0, y); x.textAlign = 'left'; };   /* centred on a pop's own middle */
+    const pop = (a, b, cx, cy, fn) => { const e = BK(seg(t, a, b)); if (e <= 0) return; x.save(); x.globalAlpha *= Math.min(1, seg(t, a, b) * 3); x.translate(cx, cy); x.scale(0.5 + 0.5 * e, 0.5 + 0.5 * e); fn(); x.restore(); };
+    const rise = (a, b, fn) => { const e = E(seg(t, a, b)); if (e <= 0) return; x.save(); x.globalAlpha *= e; x.translate(0, (1 - e) * 60); fn(); x.restore(); };
+    if (sc.k === 'open'){
+      rise(0.05, 0.6, () => stamp(x, W / 2 - 150, 640, 'FIELD LOG', L.acc));
+      pop(0.15, 0.85, W / 2, 900, () => cmid(String(S.yr), 100, F.disp(330), L.ink));
+      x.save(); x.beginPath(); x.rect(0, 0, W * E(seg(t, 0.7, 1.6)), H); x.clip(); mid('my year on the hills', 1130, F.hand(100), FC.gold); x.restore();
+      const n = nameOf(); if (n) rise(1.2, 1.8, () => mid(n, 1250, F.data(38, 600), L.sub));
+    } else if (sc.k === 'count'){
+      const e = seg(t, t0 + 0.05, 1.4), v = Math.round(S.n * E(e));
+      pop(t0, t0 + 0.7, W / 2, 860, () => { x.fillStyle = L.ink; x.textAlign = 'center'; fit(x, nf(S.n), F.disp, 520, W - 140, 160); x.fillText(nf(v), 0, 150); x.textAlign = 'left'; });
+      rise(1.1, 1.6, () => mid(S.n === 1 ? 'HILL MARKED' : 'HILLS MARKED', 1150, F.disp(84), FC.gold));
+      const cw = (W - 140) / 3; [[nf(S.days), S.days === 1 ? 'day out' : 'days out'], [nf(S.regions), S.regions === 1 ? 'region' : 'regions'], [(typeof wm110M === 'function' && wm110M()) ? nf(Math.round(S.feetUp / 3.28084)) + ' m' : nf(S.feetUp) + ' ft', 'of summits']].forEach(([vv, l], i) => {
+        rise(1.45 + i * 0.13, 1.95 + i * 0.13, () => stat(x, vv, l, 70 + cw * i, 1350, L.ink, L.sub, 76, 28, cw)); });
+      if (t > 1.3){ x.save(); x.globalAlpha *= seg(t, 1.3, 1.6); fBits(x, t - 1.3, [FC.gold, FC.cream, FC.lor, FC.pine]); x.restore(); }
+    } else if (sc.k === 'months'){
+      rise(t0, t0 + 0.5, () => { x.fillStyle = L.ink; x.font = F.disp(92); x.fillText('Your ' + S.yr, 70, 520); x.font = F.disp(92); x.fillText('month by month', 70, 620); });
+      const grow = S.m.map((v, i) => BK(seg(t, 0.4 + i * 0.08, 1.1 + i * 0.08)));
+      bars(x, S, 70, 720, W - 140, 640, {bar: L.ink, hi: FC.rust, num: L.ink, mon: L.ink, zero: 'rgba(20,51,45,.22)', note: FC.rust, grow, noNote: true});
+      const bw = bestWords(S); if (bw) rise(2.0, 2.5, () => mid(bw[0] + ' ' + bw[1], 1480, F.hand(70), FC.rust));
+    } else if (sc.k === 'high' && S.top){
+      const ph = A.photo && on(A, 'photo');
+      if (ph){ const e = BK(seg(t, t0, t0 + 0.8)); x.save(); x.globalAlpha *= Math.min(1, e * 2); x.translate(W / 2, 700 + (1 - e) * 120); x.rotate(-0.05 + (1 - e) * 0.15);
+        x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 40; x.shadowOffsetY = 16; x.fillStyle = '#fff'; x.fillRect(-380, -300, 760, 600); x.shadowColor = 'transparent';
+        coverZ(x, A.photo, -356, -276, 712, 520, A.fx, A.fy, A.z); if (A.tape){ x.rotate(-0.08); x.drawImage(A.tape, -150, -340, 300, 96); } x.restore(); }
+      if (A.topPat){ const s0 = ph ? 300 : 460, cx = ph ? W / 2 + 320 : W / 2, cy = ph ? 960 : 720, a = ph ? 0.8 : 0.3, e = seg(t, a, a + 0.5);
+        if (e > 0){ /* it lands like a stamp: big, then down, with a burst of rays */
+          const k = e < 1 ? 1.6 - 0.6 * BK(e) : 1; x.save(); x.translate(cx, cy);
+          if (e >= 0.5){ const b = seg(t, a + 0.25, a + 0.8); x.save(); x.globalAlpha *= (1 - b) * 0.9; x.strokeStyle = FC.gold; x.lineWidth = 10; x.lineCap = 'round'; for (let i = 0; i < 12; i++){ const th = i * Math.PI / 6, r1 = s0 * 0.55 + b * 60, r2 = r1 + 50 + b * 40; x.beginPath(); x.moveTo(r1 * Math.cos(th), r1 * Math.sin(th)); x.lineTo(r2 * Math.cos(th), r2 * Math.sin(th)); x.stroke(); } x.restore(); }
+          x.rotate(0.1); x.scale(k, k); x.globalAlpha *= Math.min(1, e * 3); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 30; x.shadowOffsetY = 12; try{ x.drawImage(A.topPat, -s0 / 2, -s0 / 2, s0, s0); }catch(err){} x.restore(); } }
+      const by = ph ? 1250 : A.topPat ? 1160 : 760;
+      rise(0.9, 1.4, () => { label(x, 'Your highest', 70, by, FC.gold, 30, 'left', W - 140); x.fillStyle = L.ink; fit(x, shortHill(S.top.h), F.disp, 120, W - 140, 60); x.fillText(shortHill(S.top.h), 70, by + 130); x.fillStyle = L.sub; x.font = F.data(42, 500); x.fillText(heightLine(S.top.h), 70, by + 210); });
+      if (S.big && S.big.n > 1) rise(1.4, 1.9, () => { label(x, 'Biggest day', 70, by + 330, FC.gold, 30, 'left', W - 140); x.fillStyle = L.ink; x.font = F.disp(76); x.fillText(S.big.n + ' hills, ' + dayShort(S.big.d), 70, by + 420); });
+    } else if (sc.k === 'dogs'){
+      const D = S.dogs.slice(0, 4); rise(t0, t0 + 0.5, () => mid(D.length === 1 ? 'With ' + dogName(D[0].d) : 'With the dogs', 520, F.disp(104), L.ink));
+      /* Joe, 14 Dec: "we can drop the dog images onto multiple lines if needed". Three or more dogs: two or three to a row */
+      const D6 = S.dogs.slice(0, 6), nc = D6.length <= 2 ? D6.length : D6.length <= 4 ? 2 : 3, r = D6.length <= 2 ? 190 : D6.length <= 4 ? 150 : 120, step = (W - 140) / nc, rowH = D6.length <= 4 ? 520 : 470;
+      D6.forEach((o, i) => { const cx = 70 + step * ((i % nc) + 0.5) + (Math.floor(i / nc) === Math.floor((D6.length - 1) / nc) && D6.length % nc ? step * (nc - D6.length % nc) / 2 : 0), cy = (D6.length <= 2 ? 880 : 800) + Math.floor(i / nc) * rowH;
+        pop(0.4 + i * 0.18, 1.1 + i * 0.18, cx, cy, () => dogDot(x, A.dogs[o.d.id] || (i === 0 ? A.dog : null), 0, 0, r * 0.85, FC.gold, 10, dogName(o.d), 'rgba(243,239,230,.18)', L.ink));
+        rise(0.7 + i * 0.18, 1.2 + i * 0.18, () => { x.fillStyle = L.ink; x.textAlign = 'center'; const dn = fitName(x, dogName(o.d), F.disp, 80, step - 24, 40); x.fillText(dn, cx, cy + r + 70);
+          const ht = nf(o.n) + (o.n === 1 ? ' hill' : ' hills'); x.fillStyle = FC.lor; fit(x, ht, F.disp, 60, step - 24, 30); x.fillText(ht, cx, cy + r + 150); x.textAlign = 'left'; }); });
+    } else if (sc.k === 'lists'){
+      rise(t0, t0 + 0.5, () => { x.fillStyle = L.ink; x.font = F.disp(92); x.fillText('Your lists', 70, 520); label(x, 'this year', 70, 590, FC.lor, 30, 'left', W - 140); });
+      S.lists.slice(0, 3).forEach((Li, i) => { const y = 780 + i * 290, e = E(seg(t, 0.45 + i * 0.22, 1.5 + i * 0.22));
+        rise(0.35 + i * 0.22, 0.85 + i * 0.22, () => { x.fillStyle = L.ink; fit(x, Li.name, F.disp, 76, W - 140, 40); x.fillText(Li.name, 70, y);
+          x.fillStyle = L.sub; x.font = F.data(38, 500); x.fillText(nf(Li.d) + ' of ' + nf(Li.t) + '  ·  +' + nf(Li.yr) + ' this year', 70, y + 64);
+          x.fillStyle = 'rgba(243,239,230,.18)'; rr(x, 70, y + 100, W - 140, 30, 15); x.fill(); x.fillStyle = FC.lor; rr(x, 70, y + 100, Math.max(30, (W - 140) * (Li.d / Li.t) * e), 30, 15); x.fill(); }); });
+    } else if (sc.k === 'pats'){
+      pop(t0, t0 + 0.6, W / 2, 500, () => { cmid(nf(S.pats.length) + (S.pats.length === 1 ? ' patch' : ' patches'), 60, F.disp(130), L.ink); });
+      rise(0.5, 0.9, () => mid('earned this year', 660, F.data(42, 600), FC.rust));
+      const Lp2 = A.pats.slice(0, 12), cols = Lp2.length <= 4 ? 2 : 3, rows = Math.ceil(Lp2.length / cols), size = Math.min(280, Math.floor((1700 - 780 - (rows - 1) * 40) / rows)), gx = (W - cols * size) / (cols + 1);
+      Lp2.forEach((im, i) => { const cx = gx + (i % cols) * (size + gx) + size / 2, cy = 780 + Math.floor(i / cols) * (size + 40) + size / 2;
+        pop(0.5 + i * 0.09, 1.05 + i * 0.09, cx, cy, () => { x.rotate((i % 3 - 1) * 0.08); x.shadowColor = 'rgba(20,51,45,.25)'; x.shadowBlur = 18; x.shadowOffsetY = 8; try{ x.drawImage(im, -size / 2, -size / 2, size, size); }catch(err){} }); });
+    } else if (sc.k === 'end'){
+      if (!A.__fend){ const b = document.createElement('canvas'); b.width = W; b.height = H; drawA(b.getContext('2d'), W, H, S, A, true); A.__fend = b; }
+      /* your card drops onto the table and settles */
+      const e = BK(seg(t, 0.15, 0.95)), k = 0.78; x.save(); x.globalAlpha = Math.min(1, seg(t, 0.15, 0.5) * 2); x.translate(W / 2, 140 + H * k / 2 + (1 - e) * 260); x.rotate(-0.035 * e + (1 - e) * 0.12);
+      x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 50; x.shadowOffsetY = 20; x.drawImage(A.__fend, -W * k / 2, -H * k / 2, W * k, H * k); x.restore();
+      if (t > 0.9){ x.save(); x.globalAlpha = seg(t, 0.9, 1.3) * (1 - seg(t, 2.6, 3.4)) ; fBits(x, t - 0.9, [FC.gold, FC.lor, FC.sage, FC.cream]); x.restore(); }
+      rise(1.3, 1.8, () => mid('Make yours free at waymark.it.com/year', 1800, F.data(36, 600), L.sub));
+    }
+    x.restore();
+  }
+  window.wmYearFilm = {plan: filmPlan, length: filmLength, frame: filmFrame};
   window.wmYearDraw = c145Draw; window.wmYearStats = c145Year; window.wmYearWhich = c145Which;
 
   /* ---------------- the sheet ---------------- */
@@ -54839,16 +55092,29 @@ if (wmOn('C145')){
   function c145FillThumbs(root){ (root || document).querySelectorAll('img[data-c145ph]').forEach(im => { const ph = ui.yc && ui.yc.S.photos[+im.dataset.c145ph]; if (!ph || im.getAttribute('src')) return; c145Thumb(ph).then(u => { if (u) im.src = u; }); }); }
   function c146Pick(st, S){
     let s = '';
+    /* Joe, 14 Dec: "more responsive toggles for with and without dogs etc". What goes on the card, as chips */
+    const T = [];
+    if (S.photos.length && st.kind !== 'B') T.push(['photo', 'Photo']);
+    if (st.kind === 'A'){ T.push(['chart', S.n < 6 ? 'The hills' : 'Months']); if (S.top) T.push(['high', 'Highest']); T.push(['big', S.big && S.big.n > 1 ? 'Biggest day' : 'First of the year']); if (S.lists.length) T.push(['lists', S.lists[0].name]); }
+    if (S.dogs.length) T.push(['dogs', S.dogs.length === 1 ? dogName(S.dogs[0].d) : 'Dogs']);
+    if (S.pats.length) T.push(['patches', 'Patches']);
+    /* Joe, 14 Dec: "make sure the QR can be turned off/on if people want to share their progress but not their profile" */
+    if (myHandle() && typeof drawQR === 'function') T.push(['qr', 'QR to your profile']);
+    if (st.mode === 'vid') for (let i = T.length - 1; i >= 0; i--) if (['chart', 'high', 'big'].includes(T[i][0])) T.splice(i, 1);
+    if (T.length > 1) s += '<div class="c145pk"><p class="c142q">' + (st.mode === 'vid' ? 'In your video' : 'On your card') + '</p><div class="c145chips" role="group" aria-label="On your card">' +
+      T.map(([k, t]) => '<button class="c145chip" data-c145="show" data-v="' + k + '" aria-pressed="' + (st.show[k] !== 0) + '">' + (st.show[k] !== 0 ? ti('check', 'width="15" height="15"') : '') + esc(t) + '</button>').join('') + '</div></div>';
     const usesPhoto = st.kind === 'A' || st.kind === 'C';
     if (usesPhoto && S.photos.length > 1){
       const show = S.photos.slice(0, 7).map((p, i) => i); if (st.ph >= 7) show[6] = st.ph;
       s += '<div class="c145pk"><p class="c142q">Photo · ' + nf(S.photos.length) + ' from ' + S.yr + '</p><div class="c145grid">' +
         show.map(i => '<button class="c145ph' + (i === st.ph ? ' on' : '') + '" data-c145="phpick" data-v="' + i + '" aria-pressed="' + (i === st.ph) + '" aria-label="Photo ' + (i + 1) + ' of ' + S.photos.length + (S.photos[i].d ? ', ' + esc(dayLong(S.photos[i].d)) : '') + '"><img data-c145ph="' + i + '" alt=""></button>').join('') +
-        (S.photos.length > 7 ? '<button class="c145all" data-c145="phall"><b>See all</b><span>' + nf(S.photos.length) + '</span></button>' : '') + '</div></div>';
+        (S.photos.length > 7 ? '<button class="c145all" data-c145="phall"><b>See all</b><span>' + nf(S.photos.length) + '</span></button>' : '') + '</div>' +
+        (st.show.photo !== 0 ? (st.adj ? '<div class="c145adj"><p>' + ti('arrows-move', 'width="16" height="16"') + 'Drag the preview to move the photo</p><label>Closer<input type="range" min="100" max="250" step="5" value="' + Math.round((st.z || 1) * 100) + '" data-c145in="zoom" aria-label="How close the photo is"></label><button class="c143ghost" data-c145="adjdone">Done</button></div>'
+          : '<button class="c145mv" data-c145="adj">' + ti('arrows-move', 'width="16" height="16"') + 'Move the photo</button>') : '') + '</div>';
     }
     if (st.kind === 'C' && st.A && st.A.pats.length){
       s += '<div class="c145pk"><p class="c142q">Patch · ' + st.A.pats.length + ' earned in ' + S.yr + '</p><div class="c145grid pt">' +
-        st.A.pats.map((im, i) => '<button class="c145pt' + (i === st.pat ? ' on' : '') + '" data-c145="patpick" data-v="' + i + '" aria-pressed="' + (i === st.pat) + '" aria-label="' + esc(st.A.patNames[i] || 'Patch') + '"><img src="' + esc(im.src) + '" alt=""></button>').join('') +
+        st.A.pats.map((im, i) => '<button class="c145pt' + (i === st.pat ? ' on' : '') + '" data-c145="patpick" data-v="' + i + '" aria-pressed="' + (i === st.pat) + '" aria-label="' + esc(st.A.patNames[i] || 'Patch') + '"><img src="' + esc(im.src || im.__u || (im.__u = im.toDataURL('image/png'))) + '" alt=""></button>').join('') +
         '<button class="c145pt none' + (st.pat >= st.A.pats.length ? ' on' : '') + '" data-c145="patpick" data-v="' + st.A.pats.length + '" aria-pressed="' + (st.pat >= st.A.pats.length) + '">None</button></div></div>';
     }
     return s;
@@ -54868,6 +55134,14 @@ if (wmOn('C145')){
       root.querySelectorAll('img[data-c145ph]').forEach(im => io.observe(im)); }catch(e){ c145FillThumbs(root); }
     const on = root.querySelector('.c145ph.on'); if (on) try{ on.scrollIntoView({block: 'center'}); }catch(e){}
   }
+  /* a dog name the card had to cut: ask for a short one */
+  function c145Nick(S){
+    const box = document.querySelector('#bcsheet.c145sheet .c145'); if (!box) return; const old = box.querySelector('.c145nick'); if (old) old.remove();
+    const o = S.dogs.find(o => CUT.has(String(dogName(o.d)))); if (!o) return;
+    const el = document.createElement('div'); el.className = 'c145nick';
+    el.innerHTML = '<p><b>' + esc(dogName(o.d)) + '</b> won’t fit on the card. Give a short name?</p><span><input id="c145nickin" type="text" maxlength="16" autocomplete="off" placeholder="Short name" aria-label="Short name for ' + esc(dogName(o.d)) + '" value="' + esc(o.d.nick || '') + '"><button class="c145nb pri" data-c145="nicksave" data-v="' + esc(o.d.id) + '">Save</button></span>';
+    const go = box.querySelector('.c145go'); if (go) box.insertBefore(el, go); else box.appendChild(el);
+  }
   async function c145Paint(first){
     const st = ui.yc; if (!st) return;
     const S = st.S, kinds = STY.filter(k => k[0] !== 'C' || S.photos.length);
@@ -54875,41 +55149,181 @@ if (wmOn('C145')){
     const my = ++busy;
     let s = '<div class="c145"><h2 class="c135h">Share your ' + S.yr + '</h2>' +
       '<p class="c142fine">' + esc(nf(S.n) + (S.n === 1 ? ' hill' : ' hills') + ' · ' + nf(S.days) + (S.days === 1 ? ' day out' : ' days out') + ' · ' + nf(S.regions) + (S.regions === 1 ? ' region' : ' regions')) + '</p>' +
-      '<div class="c145big"><img id="c145big" alt="' + esc('Preview: ' + kinds.find(k => k[0] === st.kind)[1] + ', ' + (st.size === 'story' ? 'story' : 'post') + ' size') + '"></div>' +
+      (S.n < 20 ? '<div class="c145new"><p><b>Walked more in ' + S.yr + '?</b> Add the rest and your card fills in.</p><span class="c145newb"><label class="c145nb pri">' + ti('photo', 'width="15" height="15"') + 'From photos<input type="file" accept="image/*" multiple data-act="impfiles" class="filein" aria-label="Add hills from photos"></label><button class="c145nb" data-c145="markhill">' + ti('search', 'width="15" height="15"') + 'Mark a hill</button></span></div>' : '') +
+      (c145CanFilm() ? '<div class="c145mode" role="tablist" aria-label="Year card or video">' + [['pic', 'photo', 'Year card', ''], ['vid', 'movie', 'Video', '<em>New</em>']].map(([v, ic, t, extra]) => '<button role="tab" id="c145tab-' + v + '" aria-selected="' + (st.mode === v) + '" data-c145="mode" data-v="' + v + '">' + ti(ic, 'width="18" height="18"') + t + extra + '</button>').join('') + '</div>' : '') +
+      (st.mode === 'vid' ? c145VidPane(st, S) + '</div>' : '') +
+      '<div class="c145big' + (st.adj ? ' adjusting' : '') + '"><img id="c145big" alt="' + esc('Preview: ' + kinds.find(k => k[0] === st.kind)[1] + ', ' + (st.size === 'story' ? 'story' : 'post') + ' size') + '"></div>' +
       '<p class="c142q">Look</p><div class="c145looks">' + kinds.map(k => '<button class="c145look' + (k[0] === st.kind ? ' on' : '') + '" data-c145="kind" data-v="' + k[0] + '" aria-pressed="' + (k[0] === st.kind) + '"><span class="c145th" id="c145th-' + k[0] + '"></span><b>' + k[1] + '</b><i>' + k[2] + '</i></button>').join('') + '</div>' +
       '<div class="c145opts"><div><p class="c142q">Size</p><div class="c145seg" role="group" aria-label="Size">' + [['post', 'Post', '4:5'], ['story', 'Story', '9:16']].map(([v, t, r]) => '<button data-c145="size" data-v="' + v + '" aria-pressed="' + (st.size === v) + '">' + t + ' <i>' + r + '</i></button>').join('') + '</div></div>' +
-      '</div>' + c146Pick(st, S) +
-      '<div class="c145go"><button class="c135pri" data-c145="share">' + ti('share') + 'Share</button><button class="c143ghost" data-c145="save">Save the picture</button></div></div>';
+      '</div>' + c146Pick(st, S) + c145CapBox(st) +
+      '<div class="c145go"><button class="c135pri" data-c145="share">' + ti('share') + 'Share</button><button class="c143ghost" data-c145="save">Save the card</button>' +
+'</div></div>';
+    if (st.mode === 'vid') s = s.slice(0, s.indexOf('<div class="c145big' + (st.adj ? ' adjusting' : '') + '"><img id="c145big"')) ;
     if (first) bcSheet(s, 'Share your year', 'c145sheet'); else { const box = document.querySelector('#bcsheet.c145sheet .c145'); if (box) box.outerHTML = s; else bcSheet(s, 'Share your year', 'c145sheet'); }
     c145FillThumbs(document.querySelector('#bcsheet.c145sheet'));
     await c145Fonts();
     if (!st.A || st.Aph !== st.ph){ st.A = await c145Assets(S, st.ph); st.Aph = st.ph; }
     if (my !== busy) return;
-    st.A.pick = st.pat < st.A.pats.length ? st.pat : -1;
-    const big = c145Draw(st.kind, st.size, S, st.A);
-    st.canvas = big;
+    st.A.pick = st.pat < st.A.pats.length ? st.pat : -1; st.A.show = st.show; st.A.fx = st.fx; st.A.z = st.z; if (st.fy != null) st.A.fy = st.fy;
+    if (st.mode === 'vid'){ c145Live(); return; }
+    CUT.clear(); const big = c145Draw(st.kind, st.size, S, st.A);
+    st.canvas = big; st.blob = null; c145Nick(S); try{ big.toBlob(b => { if (ui.yc === st && st.canvas === big) st.blob = b; }, 'image/png'); }catch(e){}
     const im = document.getElementById('c145big'); if (im) im.src = big.toDataURL('image/jpeg', 0.86);
     for (const k of kinds){ const t = document.getElementById('c145th-' + k[0]); if (!t) continue; const c = k[0] === st.kind ? big : c145Draw(k[0], st.size, S, st.A); t.style.backgroundImage = 'url(' + c.toDataURL('image/jpeg', 0.7) + ')'; }
   }
+  /* ---------------- the film, made on the phone ----------------
+     Joe, 14 Dec: "generate videos for people like a Spotify wrapped sort of thing that they can view or upload".
+     Recorded from the canvas as it plays (about 21 seconds), then shared or saved like the picture. */
+  function c145FilmType(){ if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+    for (const t of ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) try{ if (MediaRecorder.isTypeSupported(t)) return t; }catch(e){}
+    return ''; }
+  function c145CanFilm(){ try{ return !!c145FilmType() && typeof HTMLCanvasElement.prototype.captureStream === 'function'; }catch(e){ return false; } }
+  /* Joe, 14 Dec: "the make a video of your year is an incredible feature we really need to shout about it not being lost in the bottom of a menu".
+     Video is the second tab at the top of the sheet (marked New), and the video plays as its own preview. */
+  function c145VidPane(st, S){
+    return '<div class="c145big film vidprev"><canvas id="c145live" width="540" height="960" role="img" aria-label="Preview of your video"></canvas>' +
+      '<button class="c145replay" data-c145="replay" aria-label="Play the preview again">' + ti('player-play', 'width="20" height="20"') + '</button></div>' +
+      '<div class="c145go"><button class="c135pri" data-c145="film">' + ti('movie') + 'Make my video</button></div>' +
+      '<p class="c142fine c145vnote">About ' + Math.round(st.A ? wmYearFilm.length(S, Object.assign({}, st.A, {show: st.show})) : 21) + ' seconds. It plays while it’s made, then share it or save it to your phone.</p>' +
+      c146Pick(st, S);
+  }
+  let liveRun = 0;
+  function c145Live(once){
+    const st = ui.yc, cv = document.getElementById('c145live'); if (!st || !cv || !st.A) return;
+    const run = ++liveRun, x = cv.getContext('2d'), A = st.A, len = wmYearFilm.length(st.S, A);
+    const still = !once && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = T => { x.setTransform(0.5, 0, 0, 0.5, 0, 0); x.globalAlpha = 1; wmYearFilm.frame(x, st.S, A, T); };
+    if (still){ draw(len - 0.05); return; }
+    const t0 = performance.now();
+    const tick = () => { if (run !== liveRun || !cv.isConnected || st.mode !== 'vid' || (st.film && st.film.busy)) return;
+      const T = (performance.now() - t0) / 1000; if (once && T > len){ draw(len - 0.05); return; } draw(once ? T : T % (len + 1)); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  function c145FilmView(){
+    const st = ui.yc; if (!st) return; const f = st.film || {};
+    let s = '<div class="c145 c145filmv"><h2 class="c135h">Your ' + st.S.yr + ', the video</h2>';
+    if (f.busy) s += '<p class="c142fine" role="status">Making it now. Keep WayMark open: about ' + Math.ceil(f.len) + ' seconds.</p><div class="c145big film" id="c145filmbox"></div><div class="c145prog"><i id="c145progbar"></i></div>' +
+      '<div class="c145go"><button class="c143ghost" data-c145="filmstop">Stop</button></div>';
+    else if (f.url) s += '<div class="c145big film"><video id="c145vid" src="' + f.url + '"' + (f.poster ? ' poster="' + f.poster + '"' : '') + ' controls playsinline loop aria-label="The video of your year"></video></div>' + c145CapBox(st) +
+      (f.ext === 'webm' && /Android/i.test(navigator.userAgent) ? '<p class="c142fine">This phone makes WebM videos, which Instagram may not take. If it won’t post, save it and share the year card instead.</p>' : '') +
+      '<div class="c145go"><button class="c135pri" data-c145="filmshare">' + ti('share') + 'Share the video</button><button class="c143ghost" data-c145="filmsave">' + ti('download', 'width="18" height="18"') + 'Save the video</button><button class="c143ghost" data-c145="filmback">Back</button></div>';
+    else s += '<p class="c142fine">' + esc(f.err || 'The video couldn’t be made on this phone.') + '</p><div class="c145go"><button class="c143ghost" data-c145="filmback">Back</button></div>';
+    s += '</div>';
+    const box = document.querySelector('#bcsheet.c145sheet .c145'); if (box) box.outerHTML = s;
+  }
+  async function c145Film(){
+    const st = ui.yc; if (!st || !st.A) return; const type = c145FilmType(); if (!type){ toast('This phone can’t make the video. The year card still works.'); return; }
+    const A = st.A; A.pick = st.pat < A.pats.length ? st.pat : -1; A.show = st.show; A.fx = st.fx; A.z = st.z; if (st.fy != null) A.fy = st.fy; delete A.__fend;
+    try{ await document.fonts.load('80px Caveat'); }catch(e){}
+    const len = wmYearFilm.length(st.S, A), c = document.createElement('canvas'); c.width = 1080; c.height = 1920; c.setAttribute('aria-hidden', 'true');
+    const x = c.getContext('2d'); wmYearFilm.frame(x, st.S, A, 0);
+    if (st.film && st.film.url) try{ URL.revokeObjectURL(st.film.url); }catch(e){}
+    st.film = {busy: true, len}; c145FilmView();
+    const host = document.getElementById('c145filmbox'); if (host) host.appendChild(c);
+    let rec, chunks = []; try{ rec = new MediaRecorder(c.captureStream(30), {mimeType: type, videoBitsPerSecond: 6000000}); }catch(e){ st.film = {err: 'The video couldn’t be made on this phone.'}; c145FilmView(); return; }
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(r => { rec.onstop = r; });
+    let stop = false; st.filmStop = () => { stop = true; };
+    const away = () => { if (document.hidden) stop = 'away'; }; document.addEventListener('visibilitychange', away);
+    rec.start(500); const t0 = performance.now();
+    await new Promise(res => { const tick = () => { const T = (performance.now() - t0) / 1000; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; wmYearFilm.frame(x, st.S, A, Math.min(T, len));
+      const bar = document.getElementById('c145progbar'); if (bar) bar.style.transform = 'scaleX(' + Math.min(1, T / len) + ')';
+      if (T >= len + 0.2 || stop) return res(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    rec.stop(); await done; document.removeEventListener('visibilitychange', away);
+    if (stop === 'away'){ st.film = {err: 'The video stopped because WayMark went into the background. Try again and keep it open.'}; c145FilmView(); return; }
+    if (stop === true){ st.film = null; c145Paint(); return; }
+    const blob = new Blob(chunks, {type: type.split(';')[0]});
+    /* Joe: the finished video opened on an empty first frame. Its cover is the count, as on Home */
+    let poster = ''; try{ const pc = document.createElement('canvas'); pc.width = 540; pc.height = 960; const px = pc.getContext('2d'); px.setTransform(0.5, 0, 0, 0.5, 0, 0); const P0 = wmYearFilm.plan(st.S, A), cs = P0.find(p => p.k === 'count'); if (cs){ wmYearFilm.frame(px, st.S, A, cs.a + 2.1); poster = pc.toDataURL('image/jpeg', 0.8); } }catch(e){}
+    st.film = {url: URL.createObjectURL(blob), blob, ext: /mp4/.test(type) ? 'mp4' : 'webm', poster}; c145FilmView();
+  }
+  async function c145FilmSend(save){
+    const st = ui.yc, f = st && st.film; if (!f || !f.blob) return;
+    if (!save) c145Copy(st);
+    const file = new File([f.blob], 'waymark-' + st.S.yr + '-video.' + f.ext, {type: f.blob.type});
+    if ((!save || IOS) && navigator.share && navigator.canShare && navigator.canShare({files: [file]})){ try{ await navigator.share({files: [file], title: 'My ' + st.S.yr + ' on the hills'}); if (!save) capToast(st); return; }catch(e){ if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = f.url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    if (!save) capToast(st); else toast('Video saved. Post it when you’re ready.');
+  }
   async function c145Send(save){
     const st = ui.yc; if (!st || !st.canvas) return;
-    const blob = await new Promise(r => st.canvas.toBlob(r, 'image/png'));
-    if (!blob){ toast('Unable to make the picture. Try again.'); return; }
+    if (!save) c145Copy(st);
+    const blob = st.blob || await new Promise(r => st.canvas.toBlob(r, 'image/png'));
+    if (!blob){ toast('Unable to make the year card. Try again.'); return; }
     const file = new File([blob], 'waymark-' + st.S.yr + '-' + (st.size === 'story' ? 'story' : 'post') + '.png', {type: 'image/png'});
-    if (!save && navigator.share && navigator.canShare && navigator.canShare({files: [file]})){
-      try{ await navigator.share({files: [file], title: 'My ' + st.S.yr + ' on the hills'}); return; }catch(e){ if (e && e.name === 'AbortError') return; }
+    if ((!save || IOS) && navigator.share && navigator.canShare && navigator.canShare({files: [file]})){
+      try{ await navigator.share({files: [file], title: 'My ' + st.S.yr + ' on the hills'}); if (!save) capToast(st); return; }catch(e){ if (e && e.name === 'AbortError') return; }
     }
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 8000);
-    toast(st.size === 'story' ? 'Picture saved. Put it on your story.' : 'Picture saved. Post it when you’re ready.');
+    if (!save) capToast(st); else toast(st.size === 'story' ? 'Year card saved. Put it on your story.' : 'Year card saved. Post it when you’re ready.');
   }
-  async function c145Open(){
+  /* ---------------- the caption ----------------
+     Joe, 14 Dec: "is there a way we can autofill hashtags or keywords so that its more discoverable, when people share these they need to act
+     as subtle adverts". Instagram and Facebook drop any words an app hands them with a picture or video, so WayMark writes the caption from
+     the year, copies it when Share is tapped, and the walker pastes it in. Up to 6 hashtags: what people search for, the lists and areas
+     walked, dogs, and #mywaymarkyear to find each other's. */
+  const TAG_LIST = {wainwright: '#wainwrights', munro: '#munrobagging', corbett: '#corbetts', graham: '#grahams', donald: '#donalds', nuttall: '#nuttalls', 'hewitt-england': '#hewitts', 'hewitt-wales': '#hewitts', 'hewitt-ni': '#hewitts', 'hewitt-roi': '#hewitts', marilyn: '#marilyns', birkett: '#birketts', welsh3000: '#welsh3000s', yorkshire3: '#yorkshirethreepeaks', 'three-peaks': '#threepeaks', dales30: '#yorkshiredales', dewey: '#deweys', ethel: '#ethels'};
+  const TAG_AREA = [[/Lake District|Fells/, '#lakedistrict'], [/Brecon|Black Mountain|Fforest Fawr/, '#breconbeacons'], [/Snowdon|Carneddau|Glyderau|Moel|Cadair|Arenig|Rhinog|Aran|Berwyn|Elenydd/, '#eryri'], [/Yorkshire Dales/, '#yorkshiredales'], [/Peak District|Dark Peak|White Peak/, '#peakdistrict'],
+    [/Cairngorm|Glen Coe|Lochaber|Fort William|Highlands|Skye|Torridon|Kintail|Knoydart|Argyll|Perthshire|Sutherland|Ullapool|Angus|Loch|Moray|Arran|Hebrides|Monadhliath/, '#scottishhighlands'], [/Galloway|Borders|Scotland/, '#scotland'],
+    [/Wicklow|Reeks|Mourne|Galty|Dingle|Iveragh|Mayo|Galway|Bens|Derryveagh|Comeragh|Shehy|Nephin|Knockmealdown|Waterford/, '#irelandhiking'], [/Pennines|Cheviots/, '#northpennines']];
+  function c145Tags(S, show){
+    const sh = show || {}, out = ['#hillwalking'], add = t => { if (t && !out.includes(t)) out.push(t); };
+    const lt = (S.lists || []).map(l => TAG_LIST[l.id]).filter(Boolean);
+    const cnt = new Map(); for (const r of S.rows || []){ let reg = ''; try{ reg = regionOf(r.h, homeListFor(r.h)); }catch(e){} const hit = TAG_AREA.find(([re]) => re.test(reg)); if (hit) cnt.set(hit[1], (cnt.get(hit[1]) || 0) + 1); }
+    const at = [...cnt.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    add(lt[0]); add(at[0]); if (sh.dogs !== 0 && S.dogs && S.dogs.length) add('#hikingwithdogs'); add('#hikinguk'); add(lt[1]); add(at[1]);
+    return out.slice(0, 5).concat('#mywaymarkyear');
+  }
+  function c145Caption(S, show){
+    const sh = show || {}, n = S.n, bits = [nf(n) + (n === 1 ? ' hill' : ' hills')];
+    if (S.days > 1) bits.push(nf(S.days) + ' days out');
+    if (S.top && n > 1) bits.push(shortHill(S.top.h) + ' the highest');
+    const now = new Date(), sofar = S.yr === now.getFullYear() && now.getMonth() < 11;
+    let line = 'My ' + S.yr + ' on the hills' + (sofar ? ' so far' : '') + ': ' + bits.join(', ');
+    const D = sh.dogs !== 0 ? (S.dogs || []).slice(0, 4) : [];
+    if (D.length === 1) line += D[0].n >= n ? ', every one with ' + dogName(D[0].d) : ', and ' + dogName(D[0].d) + ' on ' + nf(D[0].n) + ' of them';
+    else if (D.length > 1) line += ', with ' + D.slice(0, -1).map(o => dogName(o.d)).join(', ') + ' and ' + dogName(D[D.length - 1].d);
+    return line + '.\nMade with WayMark, the free hill walking log: waymark.it.com/year\n' + c145Tags(S, show).join(' ');
+  }
+  function c145CapBox(st){
+    if (!st.capEdited) st.cap = c145Caption(st.S, st.show);
+    return '<div class="c145cap"><label class="c142q" for="c145cap">Your caption</label><textarea id="c145cap" rows="' + Math.max(5, String(st.cap).split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 34)), 0)) + '" data-c145in="cap" aria-describedby="c145caph">' + esc(st.cap) + '</textarea>' +
+      '<p class="c142fine" id="c145caph">Copied for you when you share. Paste it into your post.</p></div>';
+  }
+  /* copy first, while the tap still counts, and never wait on it before sharing */
+  function c145Copy(st){
+    const el = document.getElementById('c145cap'), cap = (el && el.value) || st.cap || ''; st.copied = false;
+    try{ if (cap && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cap).then(() => { st.copied = true; }, () => {}); }catch(e){}
+    return cap;
+  }
+  const capToast = st => toast(st.copied ? 'Caption copied. Paste it into your post.' : 'Copy your caption from WayMark and paste it into your post.');
+  /* iPhone: Save goes through the share sheet, where Save Video and Save Image put it in Photos (a download lands in Files) */
+  const IOS = (() => { try{ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }catch(e){ return false; } })();
+  async function c145Open(mode){
     const yr = c145Which(), S = c145Year(yr);
     if (!S.n){ toast('No hills marked in ' + yr + ' yet. Mark one and your year starts here.'); return; }
-    ui.yc = {S, kind: 'A', size: 'post', ph: 0, pat: 0, A: null, Aph: -1, canvas: null};
+    ui.yc = {S, mode: mode === 'vid' && c145CanFilm() ? 'vid' : 'pic', kind: 'A', size: 'post', ph: 0, pat: 0, A: null, Aph: -1, canvas: null, show: Object.assign({}, SHOW0), fx: 50, fy: null, z: 1, adj: false};
     await c145Paint(true);
   }
   window.wmYearShare = c145Open;
+  /* Joe, 14 Dec: "can we make a custom thumbnail based on the video graphics, that sits on the homepage". A frame of your own video,
+     drawn once per year and count: the number counting up for walkers with a year in, the opening for those just starting */
+  const HTHUMB = {};
+  async function c145HomeThumb(kind){
+    const yr = c145Which(), S = c145Year(yr), key = kind + yr + ':' + S.n + ':' + S.days;
+    if (HTHUMB[key]) return HTHUMB[key];
+    try{ await c145Fonts(); }catch(e){}
+    const A = {show: Object.assign({}, SHOW0), pats: [], dogs: {}, photo: null}, P = filmPlan(S, A), sc = P.find(p => p.k === kind) || P[0];
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; filmFrame(c.getContext('2d'), S, A, sc.a + (kind === 'open' ? 1.9 : 2.1));
+    /* the whole of the number and its words, or the stamp, the year and the handwriting, with room round them (Joe: nothing cut off) */
+    const o = document.createElement('canvas'); o.width = 720; o.height = 405; const ox = o.getContext('2d');
+    if (kind === 'open'){ /* the stamp, the year and the handwriting all fit: a taller slice, with the pine carried out to the sides */
+      const sh = 670, sc = 405 / sh, w = 1080 * sc; ox.fillStyle = '#14332D'; ox.fillRect(0, 0, 720, 405); ox.drawImage(c, 0, 580, 1080, sh, (720 - w) / 2, 0, w, 405); }
+    else ox.drawImage(c, 0, 598, 1080, 608, 0, 0, 720, 405);
+    return (HTHUMB[key] = o.toDataURL('image/jpeg', 0.84));
+  }
+  window.wmYearHome = {thumb: c145HomeThumb, len: S => filmLength(S, {show: Object.assign({}, SHOW0), pats: S.pats || [], dogs: {}}), canFilm: () => c145CanFilm(), short: shortHill, dog: d => dogName(d)};
   /* Joe, 13 Dec: "both". Share my year is reached from your profile and from the Your year widget on Home */
   try{
     const f = wm88W;
@@ -54919,7 +55333,14 @@ if (wmOn('C145')){
       try{
         const Y = wm89Months(), mx = Math.max(...Y.m), b = Y.m.map((v, i) => v === mx && mx > 0 ? i : -1).filter(i => i >= 0);
         if (b.length > 1) r = r.replace(/<span class="wm89yrn">best month, [^<]*<\/span>/, '<span class="wm89yrn">best: ' + esc(b.slice(0, -1).map(i => WM89_MN[i].slice(0, 3)).join(', ') + ' & ' + WM89_MN[b[b.length - 1]].slice(0, 3)) + '</span>');
-        if (Y.n) r = r.replace(/(<p class="wm89l">[\s\S]*?<\/p>)/, '<div class="c145yl">$1<button class="c145yb" data-act="yearcard" aria-label="Share your year" title="Share your year">' + ti('share', 'width="18" height="18"') + '</button></div>');
+        /* Joe, 14 Dec: "we need to improve the share widget". Wide: Share takes the place of the regions line
+           (that line counted every region ever, beside this year's hills). Small: a share icon beside the label. */
+        if (Y.n && /wm89yr w/.test(r)){
+          /* the regions line counts this year's regions, like the rest of the widget (it counted every region ever) */
+          try{ const yS = c145Year(new Date().getFullYear()); r = r.replace(/(<span class="wm89mt"><span>[^<]*<\/span>)<span>[^<]*<\/span>/, '$1<span>' + nf(yS.regions) + (yS.regions === 1 ? ' region' : ' regions') + '</span>'); }catch(e){}
+          const vh = typeof wmYearVidHidden === 'function' && wmYearVidHidden() && c145CanFilm();
+          r = r.replace(/(<p class="wm89l">[\s\S]*?<\/p>)/, '<div class="c145yl">$1' + (vh ? '<button class="c145yb3" data-c146="watch" aria-label="Watch your year video">' + ti('player-play', 'width="14" height="14"') + 'Video</button>' : '<button class="c145yb3" data-act="yearcard" aria-label="Share your year">' + ti('share', 'width="14" height="14"') + 'Share</button>') + '</div>'); }
+        else if (Y.n) r = r.replace(/(<p class="wm89l">[\s\S]*?<\/p>)/, '<div class="c145yl">$1<button class="c145yb" data-act="yearcard" aria-label="Share your year" title="Share your year">' + ti('share', 'width="18" height="18"') + '</button></div>');
       }catch(e){ console.warn('c145 year', e); }
       return r;
     };
@@ -54931,18 +55352,75 @@ if (wmOn('C145')){
     if (a === 'kind'){ st.kind = v; c145Paint().then(() => { if (v === 'C' && st.A && st.A.pats.length && !document.querySelector('[data-c145="patpick"]')) c145Paint(); }); return; }
     if (a === 'size'){ st.size = v; c145Paint(); return; }
     if (a === 'ph'){ const n = st.S.photos.length; st.ph = ((st.ph + +v) % n + n) % n; c145Paint(); return; }
-    if (a === 'phpick'){ st.ph = +v; c145Paint(); return; }
+    if (a === 'phpick'){ st.ph = +v; st.fx = 50; st.fy = null; st.z = 1; c145Paint(); return; }
     if (a === 'phall'){ c145All(); return; }
+    if (a === 'show'){ st.show[v] = st.show[v] === 0 ? 1 : 0; c145Paint(); return; }
+    if (a === 'adj'){ st.adj = true; c145Paint(); return; }
+    if (a === 'adjdone'){ st.adj = false; c145Paint(); return; }
+    if (a === 'markhill'){ try{ bcSheetClose(); }catch(err){} ui.yc = null; try{ tab = 'd'; render(); }catch(err){} setTimeout(() => { const q = document.getElementById('mq'); if (q){ q.scrollIntoView({block: 'center'}); q.focus(); } }, 150); return; }
     if (a === 'phback'){ c145Paint(); return; }
     if (a === 'patpick'){ st.pat = +v; c145Paint(); return; }
     if (a === 'pat' && st.A){ const n = st.A.pats.length + 1; st.pat = ((st.pat + +v) % n + n) % n; c145Paint(); return; }
+    if (a === 'mode'){ st.mode = v; st.adj = false; c145Paint(); return; }
+    if (a === 'replay'){ c145Live(true); return; }
+    if (a === 'film'){ c145Film(); return; }
+    if (a === 'filmstop'){ if (st.filmStop) st.filmStop(); return; }
+    if (a === 'filmshare'){ c145FilmSend(false); return; }
+    if (a === 'filmsave'){ c145FilmSend(true); return; }
+    if (a === 'filmback'){ st.mode = 'vid'; c145Paint(); return; }
+    if (a === 'nicksave'){ const d = (state.dogs || []).find(g => g && g.id === v), t = ((document.getElementById('c145nickin') || {}).value || '').trim(); if (d && t){ d.nick = t.slice(0, 16); d.t = now(); try{ touched(); }catch(err){} if (st.A) delete st.A.__fend; } c145Paint(); return; }
     if (a === 'share'){ c145Send(false); return; }
     if (a === 'save'){ c145Send(true); return; }
   });
+  /* moving the photo: drag the preview; the card redraws as you go */
+  let drag = null, rafP = 0;
+  const repaintSoon = () => { if (rafP) return; rafP = setTimeout(() => { rafP = 0; const st = ui.yc; if (!st || !st.A) return; st.A.fx = st.fx; st.A.fy = st.fy; st.A.z = st.z; const big = c145Draw(st.kind, st.size, st.S, st.A); st.canvas = big; const im = document.getElementById('c145big'); if (im) im.src = big.toDataURL('image/jpeg', 0.8); }, 60); };
+  document.addEventListener('pointerdown', e => { const st = ui.yc; if (!st || !st.adj || !e.target.closest || !e.target.closest('.c145big')) return; e.preventDefault(); drag = {x: e.clientX, y: e.clientY, fx: st.fx == null ? 50 : st.fx, fy: st.fy == null ? (st.A && st.A.fy != null ? st.A.fy : 50) : st.fy, w: e.target.closest('.c145big').clientWidth}; });
+  document.addEventListener('pointermove', e => { const st = ui.yc; if (!drag || !st) return; const k = 220 / Math.max(120, drag.w);
+    st.fx = Math.max(0, Math.min(100, drag.fx - (e.clientX - drag.x) * k)); st.fy = Math.max(0, Math.min(100, drag.fy - (e.clientY - drag.y) * k)); repaintSoon(); });
+  document.addEventListener('pointerup', () => { if (drag){ drag = null; repaintSoon(); } });
+  document.addEventListener('input', e => { const st0 = ui.yc; if (st0 && e.target.dataset && e.target.dataset.c145in === 'cap'){ st0.cap = e.target.value; st0.capEdited = true; } });
+  document.addEventListener('input', e => { const st = ui.yc; if (!st || !e.target.dataset || e.target.dataset.c145in !== 'zoom') return; st.z = +e.target.value / 100; repaintSoon(); });
   const css = document.createElement('style'); css.id = 'wmc145css';
   css.textContent = `
 .c145{padding:2px 2px 8px}
 .c145pk{margin-top:4px}
+.c145mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:12px 0 4px;border-radius:14px;background:var(--surface-2)}
+.c145mode button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:11px;background:none;color:var(--ink-2);font:700 16px var(--font-ui);cursor:pointer}
+.c145mode button[aria-selected="true"]{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.c145mode button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.c145mode em{font:700 11px/1 var(--font-ui);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--rust,#A8431A);padding:4px 7px;border-radius:999px}
+.c145big.vidprev{position:relative}
+.c145big.vidprev canvas{display:block;height:min(52vh,480px);width:auto;max-width:100%;aspect-ratio:9/16;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.18);background:#F3EFE6}
+.c145replay{position:absolute;right:20px;bottom:20px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,51,45,.82);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.c145replay:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.c145vnote{text-align:center;margin:8px 0 4px}
+.c145big.film canvas,.c145big.film video{display:block;max-width:100%;max-height:min(56vh,520px);width:auto;height:auto;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);aspect-ratio:9/16;background:#F3EFE6}
+.c145big.film canvas{height:min(56vh,520px)}
+.c145prog{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+.c145prog i{display:block;height:100%;background:var(--rust,#A8431A);transform-origin:left;transform:scaleX(0)}
+.c145chips{display:flex;flex-wrap:wrap;gap:8px}
+.c145chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--raise);color:var(--ink-2);font:600 14px var(--font-ui);cursor:pointer}
+.c145chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--surface-2)}
+.c145chip:focus-visible,.c145mv:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.c145mv{margin-top:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--raise);color:var(--ink);font:600 14px var(--font-ui);cursor:pointer}
+.c145adj{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.c145adj p{margin:0;flex:1 1 100%;display:flex;align-items:center;gap:6px;font:600 14px var(--font-ui);color:var(--ink)}
+.c145adj label{display:flex;align-items:center;gap:8px;font:500 14px var(--font-ui);color:var(--ink-2);flex:1}
+.c145adj input[type=range]{flex:1;min-width:120px;accent-color:var(--rust,#A8431A)}
+.c145big.adjusting{outline:2px dashed var(--ink);outline-offset:-6px;touch-action:none;cursor:grab}
+.c145cap{margin:14px 0 4px}.c145cap textarea{display:block;width:100%;box-sizing:border-box;min-height:118px;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 16px/1.45 var(--font-ui);resize:vertical}
+.c145cap textarea:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.c145cap .c142fine{margin:6px 0 0}
+.c145nick{margin:12px 0 2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.c145nick p{margin:0;font:400 14px/1.4 var(--font-ui);color:var(--ink-2)} .c145nick b{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.c145nick span{display:flex;gap:8px} .c145nick input{flex:1;min-width:0;font:400 16px var(--font-ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.c145new{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.c145new p{margin:0;font:400 14px/1.4 var(--font-ui);color:var(--ink-2)} .c145new b{font-weight:700;color:var(--ink)}
+.c145newb{display:flex;gap:8px}
+.c145nb{position:relative;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--raise);color:var(--ink);font:600 14px var(--font-ui);white-space:nowrap;cursor:pointer}
+.c145nb.pri{border-color:var(--rust,#A8431A);background:var(--rust,#A8431A);color:#fff}
+.c145nb input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.c145nb:focus-within,.c145nb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .c145grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .c145grid.pt{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 .c145mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
@@ -54963,6 +55441,13 @@ html .wb88.wm89yr .c145yl{display:flex;align-items:center;justify-content:space-
 html .wb88.wm89yr .c145yl .wm89l{margin:0}
 html .wb88.wm89yr .c145yb{flex:none;width:40px;height:40px;margin:-10px -6px -10px 0;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--raise);color:var(--ink);cursor:pointer}
 html .wb88.wm89yr .c145yb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html .wb88.wm89yr.w .c145yl{gap:6px}
+html .wb88.wm89yr .c145yb3{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;margin:-6px -4px -6px 0;padding:0 10px;border-radius:999px;border:0;background:var(--rust,#A8431A);color:#fff;font:700 13px var(--font-ui);cursor:pointer;white-space:nowrap}
+html .wb88.wm89yr .c145yb3::after{content:'';position:absolute;inset:-5px -2px}
+html .wb88.wm89yr .c145yb3:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html.wmc89 .wb88.wm89yr.w .wm89yl{flex-basis:138px}
+html.wmc89 .wb88.wm89yr.w .wm89yl > *{flex-shrink:0}
+html.wmc89 .wb88.wm89yr.w .wm89yl .wm89n{margin-top:2px}
 #bcsheet .c145 .c135h{font:400 28px/1.1 var(--font-display)!important;margin:0 0 4px!important}
 .c145big{margin:12px 0 0;display:flex;justify-content:center;background:var(--surface-2);border-radius:14px;padding:12px}
 .c145big img{display:block;max-width:100%;max-height:min(46vh,420px);width:auto;height:auto;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -54977,6 +55462,7 @@ html .wb88.wm89yr .c145yb:focus-visible{outline:2px solid var(--ink);outline-off
 .c145seg button i{font:500 12px var(--font-data);font-style:normal} .c145seg button[aria-pressed="true"]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .c145seg.ph span{font:600 13px var(--font-data);color:var(--ink);padding:0 6px;font-variant-numeric:tabular-nums}
 .c145go{display:grid;grid-template-columns:1fr;gap:8px;margin-top:16px} .c145go .c135pri{margin:0}
+.c145go .c143ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 `;
   document.head.appendChild(css);
 }
@@ -54996,23 +55482,93 @@ if (wmOn('C146')){
   function c146Year(){
     if (!c146Season() || typeof wmYearWhich !== 'function' || typeof wmYearStats !== 'function') return null;
     const now = Date.now(); if (memo.v && now - memo.t < 4000) return memo.v;
-    let v = null; try{ const yr = wmYearWhich(), S = wmYearStats(yr); if (S && S.n) v = {yr, n: S.n, days: S.days}; }catch(e){}
+    let v = null; try{ const yr = wmYearWhich(), S = wmYearStats(yr); if (S) v = {yr, n: S.n, days: S.days, S}; }catch(e){}
     memo = {t: now, v}; return v;
   }
   function c146Done(yr){ try{ return !!localStorage.getItem(KEY(yr)); }catch(e){ return false; } }
   function c146Set(yr, v){ try{ localStorage.setItem(KEY(yr), v); }catch(e){} memo = {t: 0, v: null}; }
   window.wmYearSeason = c146Year;
 
-  /* A · the note on Home */
+  /* A · Home. Joe, 14 Dec: "can we make a custom thumbnail based on the video graphics, that sits on the homepage with hide/unhide.
+     what does a new user see, can we intise them to use the platform and fill out there year". Drawn (DRAWING-share-my-year-journey-14dec),
+     Joe: "Build both as drawn".
+     - 20 hills or more: "Your 2026, as a video", a frame of your own video, Watch it and Year card.
+     - Under 20: "Your 2026 video is waiting", a meter and chips for what fills it (hills, a summit photo, your dog, a patch),
+       From photos and Mark a hill, and Watch it so far once there is a hill.
+     - × hides it for the year. The Video pill on Your year and Settings, Appearance bring it back. */
+  const HKEY = y => 'waymark.yearvid.hide.' + y;
+  function c146Hidden(yr){ try{ return localStorage.getItem(HKEY(yr)) === '1'; }catch(e){ return false; } }
+  function c146Hide(yr, v){ try{ if (v) localStorage.setItem(HKEY(yr), '1'); else localStorage.removeItem(HKEY(yr)); }catch(e){} memo = {t: 0, v: null}; }
+  window.wmYearVidHidden = () => { const Y = c146Year(); return !!(Y && c146Hidden(Y.yr)); };
+  const PLAY = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+  const mmss = s => '0:' + String(Math.max(1, Math.round(s))).padStart(2, '0');
   function c146Note(){
-    const Y = c146Year(); if (!Y || c146Done(Y.yr)) return '';
-    return '<div class="banner soft c146note"><div><b>Your ' + Y.yr + ' on the hills</b>' +
-      esc(nf(Y.n) + (Y.n === 1 ? ' hill' : ' hills') + ', ' + nf(Y.days) + (Y.days === 1 ? ' day out' : ' days out') + '. Make a card for a post or your story.') + '</div>' +
-      '<button class="btn sm" data-c146="go">Make my card</button>' +
-      '<button data-c146="no" aria-label="Dismiss">×</button></div>';
+    const Y = c146Year(); if (!Y || c146Hidden(Y.yr) || typeof wmYearHome === 'undefined') return '';
+    const S = Y.S, H = wmYearHome, film = H.canFilm(), fresh = Y.n < 20, len = Y.n ? H.len(S) : 0;
+    const kind = fresh ? 'open' : 'count';
+    let s = '<section class="c146card" aria-label="Your ' + Y.yr + ' video">';
+    s += '<button class="c146th" data-c146="' + (Y.n ? (film ? 'watch' : 'card') : 'mark') + '" aria-label="' + (Y.n ? (film ? 'Watch your ' + Y.yr + ' video' : 'Make your ' + Y.yr + ' year card') : 'Mark your first hill of ' + Y.yr) + '">' +
+      '<img alt="" data-c146img="' + kind + '">' + (Y.n && film ? '<span class="c146play">' + PLAY.replace(/26/g, '16') + mmss(len) + '</span>' : '') + '</button>';
+    s += '<button class="c146x" data-c146="no" aria-label="Hide your year video">×</button><div class="c146cb">';
+    if (!fresh){
+      const bits = [nf(S.n) + ' hills']; const D = (S.dogs || []).slice(0, 2).map(o => H.dog(o.d)); if (D.length) bits.push(D.join(' and ')); if (S.top) bits.push(H.short(S.top.h));
+      s += '<h3>Your ' + Y.yr + (film ? ', as a video' : ' on the hills') + '</h3><p>' + esc(bits.join(', ') + '. ' + (film ? Math.round(len) + ' seconds, ready to post.' : 'Make a card for a post or your story.')) + '</p>' +
+        '<div class="c146btns">' + (film ? '<button class="c146b pri" data-c146="watch">' + PLAY.replace('26', '18').replace('26', '18') + 'Watch it</button>' : '') + '<button class="c146b' + (film ? '' : ' pri') + '" data-c146="card">Year card</button></div>';
+    } else {
+      const photo = S.photos && S.photos.length, dog = S.dogs && S.dogs.length, pat = S.pats && S.pats.length;
+      const score = Math.min(1, Math.min(Y.n, 20) / 20 * 0.6 + (photo ? 0.14 : 0) + (dog ? 0.13 : 0) + (pat ? 0.13 : 0));
+      const chip = (on, t, act, extra) => on ? '<span class="c146chip on">' + ti('check', 'width="13" height="13"') + esc(t) + '</span>' : '<button class="c146chip" ' + act + '>' + ti('plus', 'width="13" height="13"') + esc(t) + (extra || '') + '</button>';
+      s += '<h3>Your ' + Y.yr + ' video is waiting</h3><p>' + (Y.n ? 'Every hill you add makes it longer. Add the ones you’ve already walked this year.' : 'Mark the hills you’ve walked this year and WayMark makes you a video to share.') + '</p>' +
+        '<div class="c146meter" role="progressbar" aria-label="How full your video is" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(score * 100) + '"><i style="width:' + Math.max(4, Math.round(score * 100)) + '%"></i></div>' +
+        '<div class="c146chips">' + chip(Y.n, Y.n ? nf(Y.n) + (Y.n === 1 ? ' hill' : ' hills') : 'Your first hill', 'data-c146="mark"') +
+        (photo ? chip(true, 'A summit photo') : '<label class="c146chip">' + ti('plus', 'width="13" height="13"') + 'A summit photo<input type="file" accept="image/*" multiple data-act="impfiles" class="filein" aria-label="Add hills and photos from your photos"></label>') +
+        chip(dog, dog ? H.dog(S.dogs[0].d) : 'Your dog', 'data-act="dognew"') +
+        chip(pat, pat ? nf(S.pats.length) + (S.pats.length === 1 ? ' patch' : ' patches') : 'Your first patch', 'data-c146="patches"') + '</div>' +
+        '<div class="c146btns"><label class="c146b pri">' + ti('photo', 'width="17" height="17"') + 'From photos<input type="file" accept="image/*" multiple data-act="impfiles" class="filein" aria-label="Add hills from your photos"></label><button class="c146b" data-c146="mark">' + ti('search', 'width="17" height="17"') + 'Mark a hill</button></div>' +
+        (Y.n && film ? '<button class="c146so" data-c146="watch">Watch it so far</button>' : '');
+    }
+    s += '</div></section>';
+    setTimeout(() => c146FillThumb(kind), 0);
+    return s;
+  }
+  async function c146FillThumb(kind){
+    const im = document.querySelector('.c146card img[data-c146img="' + kind + '"]'); if (!im || im.src) return;
+    try{ const u = await wmYearHome.thumb(kind); const im2 = document.querySelector('.c146card img[data-c146img="' + kind + '"]'); if (im2 && u) im2.src = u; }catch(e){}
   }
   const nf = n => Number(n).toLocaleString('en-GB');
-  try{ const f = installBanner; installBanner = function(){ const n = c146Note(); return n || f.apply(this, arguments); }; }catch(e){}
+  /* it sits at the top of Home itself, not in the one banner slot, so a sign in or sync note can't push it out */
+  try{ const f = renderDashboard; renderDashboard = function(){ const r = f.apply(this, arguments); let n = ''; try{ n = c146Note(); }catch(e){ console.warn('c146 card', e); } return n + r; }; }catch(e){}
+
+  /* Settings, Appearance: bring the card back, or hide it */
+  try{
+    const f = showSetPane;
+    showSetPane = function(id){
+      const r = f.apply(this, arguments);
+      try{
+        if (id === 'look'){ const pane = document.getElementById('pn-look'); const Y = c146Year();
+          if (pane){ const old = pane.querySelector('.c146set'); if (old) old.remove();
+            if (Y){ const on = !c146Hidden(Y.yr), d = document.createElement('div'); d.className = 'c146set';
+              d.innerHTML = '<span><b>Your year video on Home</b><span>15 December to 31 January</span></span><button class="nstog' + (on ? ' on' : '') + '" data-c146="homesw" role="switch" aria-checked="' + on + '" aria-label="Your year video on Home"></button>';
+              pane.appendChild(d); } } }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* a link to waymark.it.com/year (it forwards to /#year): a new visitor sees "Make your own year video" on the welcome page, a walker goes straight to their video */
+  let fromYear = false;
+  try{ if (/^#year$/i.test(location.hash || '')){ fromYear = true; try{ sessionStorage.setItem('waymark.fromyear', '1'); }catch(e){} history.replaceState(null, '', location.pathname + location.search); } else fromYear = sessionStorage.getItem('waymark.fromyear') === '1'; }catch(e){}
+  /* the first-run screens: a short line saying why they're here */
+  const yrLine = () => { const d = new Date(), yr = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); return 'Make your own ' + yr + ' video. Mark the hills you’ve walked this year and WayMark makes it for you. Free, no ads.'; };
+  try{ const f = c137Step1; c137Step1 = function(){ let r = f.apply(this, arguments); try{ if (fromYear && typeof r === 'string') r = r.replace('<div class="c7body">', '<div class="c7body"><p class="c7inv c146inv">' + esc(yrLine()) + '</p>'); }catch(e){} return r; }; }catch(e){}
+  try{ const f = c136HTML; c136HTML = function(){ let r = f.apply(this, arguments); try{ if (fromYear && typeof r === 'string' && !/c146inv/.test(r)){ const yr = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear();
+    r = r.replace('<div class="c136" id="c136">', '<div class="c136" id="c136"><div class="c6inv c146inv">' + ti('movie') + '<div><b>Make your own ' + yr + ' video</b><span>Mark the hills you’ve walked this year and WayMark makes it for you. Free, no ads. It takes two taps to start.</span></div></div>'); } }catch(e){} return r; }; }catch(e){}
+  if (fromYear) setTimeout(function go(n){ try{
+    if (typeof onboarding === 'function' && onboarding()){ if ((n || 0) < 600) setTimeout(() => go((n || 0) + 1), 1000); return; }
+    try{ sessionStorage.removeItem('waymark.fromyear'); }catch(e){} fromYear = false;
+    const Y = c146Year(); if (Y && Y.n && typeof wmYearShare === 'function'){ wmYearShare('vid'); return; }
+    if (Y && c146Hidden(Y.yr)) c146Hide(Y.yr, false); try{ tab = 'd'; render(); scrollTo(0, 0); }catch(e){}
+  }catch(e){} }, 1500);
 
   /* B · Share on the Summit card */
   try{
@@ -55021,7 +55577,7 @@ if (wmOn('C146')){
       let r = f.apply(this, arguments);
       try{
         if (mini || (typeof ui !== 'undefined' && ui.wmHeroAdj)) return r;
-        const Y = c146Year(); if (!Y || typeof r !== 'string') return r;
+        const Y = c146Year(); if (!Y || !Y.n || typeof r !== 'string') return r;
         const b = '<button class="c146sh" data-act="yearcard" aria-label="Share your ' + Y.yr + ' on the hills">' + ti('share', 'width="17" height="17"') + '<span>Share ' + Y.yr + '</span></button>';
         r = r.replace(/(<p class="wmheye">[\s\S]*?<\/p>)/, '$1' + b);
       }catch(e){ console.warn('c146 hero', e); }
@@ -55030,11 +55586,14 @@ if (wmOn('C146')){
   }catch(e){}
 
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-c146], [data-c145="share"], [data-c145="save"]'); if (!b) return;
-    if (b.dataset.c145){ try{ if (ui.yc && ui.yc.S) c146Set(ui.yc.S.yr, 'shared'); }catch(err){} return; }
-    const Y = c146Year(); e.preventDefault();
-    if (b.dataset.c146 === 'no'){ if (Y) c146Set(Y.yr, 'closed'); render(); return; }
-    if (b.dataset.c146 === 'go'){ try{ yearCard(); }catch(err){ toast('Unable to open your year. Try again.'); } return; }
+    const b = e.target.closest && e.target.closest('[data-c146]'); if (!b) return;
+    const Y = c146Year(), a = b.dataset.c146; e.preventDefault();
+    if (a === 'no'){ if (Y){ c146Hide(Y.yr, true); toast('Hidden. Your year’s Video button, or Settings, Appearance, brings it back.'); } render(); return; }
+    if (a === 'homesw'){ if (Y){ const on = c146Hidden(Y.yr); c146Hide(Y.yr, !on); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } return; }
+    if (a === 'watch'){ try{ wmYearShare('vid'); }catch(err){ toast('Unable to open your year. Try again.'); } return; }
+    if (a === 'card' || a === 'go'){ try{ wmYearShare('pic'); }catch(err){ toast('Unable to open your year. Try again.'); } return; }
+    if (a === 'mark'){ try{ tab = 'd'; render(); }catch(err){} setTimeout(() => { const q = document.getElementById('mq'); if (q){ q.scrollIntoView({block: 'center'}); q.focus(); } }, 150); return; }
+    if (a === 'patches'){ const t = document.querySelector('[data-tab="a"]'); if (t) t.click(); return; }
   });
 
   const css = document.createElement('style'); css.id = 'wmc146css';
@@ -55042,6 +55601,31 @@ if (wmOn('C146')){
 .wmhero2 .c146sh{position:absolute;right:16px;bottom:64px;z-index:3;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(243,239,230,.75);background:rgba(20,51,45,.62);color:#F3EFE6;font:600 14px var(--font-ui);white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .wmhero2 .c146sh:focus-visible{outline:2px solid #F3EFE6;outline-offset:2px}
 .wmhero2.st-band .c146sh{bottom:16px}
+.c146card{position:relative;margin:0 0 14px;border-radius:16px;overflow:hidden;background:var(--surface,#FBFAF6);border:1px solid var(--line,#D7D2C3)}
+.c146th{display:block;position:relative;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#A8431A;cursor:pointer;overflow:hidden}
+.c146th img{display:block;width:100%;height:100%;object-fit:cover}
+.c146th:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.c146play{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px 0 9px;border-radius:999px;background:rgba(243,239,230,.94);color:#14332D;font:600 13px/1 var(--font-mono,'Source Code Pro',monospace);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.c146play svg{color:#A8431A}
+.c146x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(243,239,230,.92);color:#14332D;box-shadow:0 1px 4px rgba(0,0,0,.25);font:400 22px/1 var(--font-ui);cursor:pointer;display:grid;place-items:center}
+.c146x:focus-visible{outline:2px solid #F3EFE6;outline-offset:2px;box-shadow:0 0 0 4px #14332D}
+.c146cb{padding:12px 14px 14px}
+.c146cb h3{margin:0 0 4px;font:400 24px/1.15 var(--font-display,Wildkins,serif);color:var(--ink);text-wrap:balance}
+.c146cb p{margin:0 0 10px;font:400 14px/1.45 var(--font-ui);color:var(--ink-2)}
+.c146btns{display:flex;gap:8px}
+.c146b{position:relative;flex:1 1 0;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border-radius:999px;border:1px solid var(--line,#CFC9B8);background:var(--surface,#FBFAF6);color:var(--ink);font:600 15px var(--font-ui);white-space:nowrap;cursor:pointer}
+.c146b.pri{background:var(--rust,#A8431A);border-color:var(--rust,#A8431A);color:#fff}
+.c146b:focus-visible,.c146chip:focus-visible,.c146so:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.c146meter{height:8px;border-radius:999px;background:var(--surface-2,#E6E1D5);margin:2px 0 10px;overflow:hidden}.c146meter i{display:block;height:100%;background:var(--rust,#A8431A);border-radius:999px}
+.c146chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.c146chip{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:999px;border:1px dashed var(--line,#B5AE93);background:transparent;color:var(--ink-2);font:600 13px var(--font-ui);cursor:pointer;white-space:nowrap}
+.c146chip::after{content:'';position:absolute;inset:-6px -2px}
+.c146chip.on{border:1px solid #2C5F55;background:rgba(44,95,85,.1);color:var(--ink);cursor:default}
+.c146so{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--rust,#A8431A);font:600 15px var(--font-ui);cursor:pointer}
+.c146card .filein{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.c146set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line,#D7D2C3);margin-top:10px}
+.c146set b{display:block;font:600 15px var(--font-ui);color:var(--ink)}.c146set span span{display:block;font:400 13px var(--font-ui);color:var(--ink-2)}
+@media (prefers-reduced-motion:no-preference){.c146b:active,.c146th:active{transform:scale(.97);transition:transform .15s ease-out}}
 @media (max-width:359px){.wmhero2 .c146sh{width:40px;padding:0;justify-content:center}.wmhero2 .c146sh span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 `;
   document.head.appendChild(css);
