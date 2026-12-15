@@ -9,7 +9,7 @@ also looked for the hill list in index.html, where it no longer is. This builds 
 way the November files were made, which worked: from Geofabrik's whole-country OpenStreetMap
 extracts (ODbL, (c) OpenStreetMap contributors), one download per country, no servers to queue for.
 
-  places.py one <country.gpkg.zip> <out.json>   unzip one country, keep the places near hills, delete the big files
+  places.py one <country.osm.pbf | country.gpkg.zip> <out.json>   keep the places near hills, delete the big file
   places.py split <places dir> <a.json> ...     cut them into the half-degree squares the app reads
 
 The squares are only replaced when the new build looks whole (see check()). If anything is
@@ -82,6 +82,49 @@ def build(path, near):
     return list(out.values())
 # ---- end of the November build ----
 
+# ---- the same thing from an .osm.pbf (15 Dec: Geofabrik refuses GitHub's computers, "Could not connect
+#      to server", so the job downloads from download.openstreetmap.fr instead). Each object gets the class
+#      Geofabrik would give it, so the files come out the same shape and the same kinds as November. ----
+def fclass(t):
+    a, to, i = t.get('amenity'), t.get('tourism'), t.get('information')
+    if a == 'parking' and t.get('parking') not in ('multi-storey', 'underground'): return 'parking'
+    if a in ('pub', 'bar', 'biergarten', 'cafe', 'restaurant', 'fast_food', 'drinking_water', 'shelter', 'bus_station'): return a
+    if a == 'toilets': return 'toilet'
+    if to in ('camp_site', 'caravan_site', 'hostel', 'alpine_hut', 'hotel'): return to
+    if to == 'guest_house': return 'guesthouse'
+    if to == 'information' and i not in ('map', 'board', 'guidepost'): return 'tourist_info'
+    if t.get('highway') == 'bus_stop' or (t.get('public_transport') == 'stop_position' and t.get('bus') == 'yes'): return 'bus_stop'
+    if t.get('railway') == 'station': return 'railway_station'
+    return None
+
+PAIRS = [('amenity', v) for v in ('parking', 'pub', 'bar', 'biergarten', 'cafe', 'restaurant', 'fast_food', 'toilets', 'drinking_water', 'shelter', 'bus_station')] + \
+        [('tourism', v) for v in ('camp_site', 'caravan_site', 'hostel', 'alpine_hut', 'hotel', 'guest_house', 'information')] + \
+        [('highway', 'bus_stop'), ('public_transport', 'stop_position'), ('railway', 'station')]
+
+def build_pbf(path, near):
+    import osmium
+    out = {}
+    fp = osmium.FileProcessor(path, osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(osmium.filter.TagFilter(*PAIRS))
+    for o in fp:
+        t = {k: v for k, v in o.tags}
+        fc = fclass(t)
+        if not fc: continue
+        if o.is_node():
+            if not o.location.valid(): continue
+            la, lo, typ = o.location.lat, o.location.lon, 'node'
+        else:
+            xs = [n.lon for n in o.nodes if n.location.valid()]; ys = [n.lat for n in o.nodes if n.location.valid()]
+            if not xs: continue
+            lo, la, typ = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 'way'
+        if not near(la, lo): continue
+        name = t.get('name')
+        if fc == 'tourist_info' and not name: continue
+        tt = dict(TAG[fc])
+        if name: tt['name'] = name
+        pid = typ + str(o.id)
+        out[pid] = {'id': pid, 'kind': KIND[fc], 'la': round(la, 5), 'lo': round(lo, 5), 't': tt}
+    return list(out.values())
+
 def nearfn(hs):
     grid = {}
     for la, lo in hs: grid.setdefault((int(la * 10), int(lo * 10)), []).append((la, lo))
@@ -98,6 +141,10 @@ def nearfn(hs):
 
 def one(zpath, outjson):
     hs = hills(); print(len(hs), 'hills')
+    if zpath.endswith('.pbf'):
+        places = build_pbf(zpath, nearfn(hs)); os.remove(zpath)
+        json.dump(places, open(outjson, 'w'), separators=(',', ':'))
+        print(os.path.basename(outjson), len(places), Counter(p['kind'] for p in places).most_common(12)); return
     work = os.path.dirname(os.path.abspath(outjson))
     with zipfile.ZipFile(zpath) as z:
         names = [n for n in z.namelist() if n.endswith('.gpkg')]
@@ -138,7 +185,7 @@ def split(outdir, files):
     for k, lst in cells.items():
         json.dump({'list': lst}, open(os.path.join(tmp, k + '.json'), 'w'), separators=(',', ':'))
     json.dump({'made': datetime.date.today().isoformat(),
-               'source': 'OpenStreetMap contributors (ODbL), via Geofabrik extracts',
+               'source': 'OpenStreetMap contributors (ODbL)',
                'cells': {k: len(v) for k, v in sorted(cells.items())}},
               open(os.path.join(tmp, 'index.json'), 'w'), separators=(',', ':'))
     # swap in: squares that no longer have anything near a hill go, the rest are replaced
