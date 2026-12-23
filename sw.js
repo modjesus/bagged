@@ -10,14 +10,14 @@
 //
 // Any other version number you see in this file is prose in a comment and does
 // nothing at all.
-const CACHE = 'waymark-v456-BF34';
+const CACHE = 'waymark-v456-BF36';
 
-const MUST = new Set(['./index.html', './waymark-v456-BF34.js', './waymark-v456-BF34.css']);
+const MUST = new Set(['./index.html', './waymark-v456-BF36.js', './waymark-v456-BF36.css']);
 const SHELL = ['./', './index.html', './legal.html', './cork.webp', './hikers-welcome.jpg', './stamp-field-log-light.webp', './stamp-field-log-dark.webp', './firebase-config.js', './manifest.webmanifest',
                './icon-180.png', './icon-192.png', './icon-512.png', './icon-32.png',
                './lib/maplibre-gl.js', './lib/maplibre-gl.css',
                /* v456-BF5: the app and its styles live in their own files now (they were inside index.html), and the fonts are on the site */
-               './waymark-v456-BF34.js', './waymark-v456-BF34.css', './waymark-paper.svg',
+               './waymark-v456-BF36.js', './waymark-v456-BF36.css', './waymark-paper.svg',
                './fonts/source-sans-3-latin-400-normal.woff2', './fonts/source-sans-3-latin-600-normal.woff2', './fonts/source-sans-3-latin-700-normal.woff2',
                './fonts/source-sans-3-latin-900-normal.woff2', './fonts/source-sans-3-latin-400-italic.woff2',
                './fonts/source-code-pro-latin-400-normal.woff2', './fonts/source-code-pro-latin-600-normal.woff2',
@@ -56,7 +56,9 @@ self.addEventListener('install', e => {
         let req = u;
         // an engine that does not know this option throws here rather than
         // ignoring it, and a shell that will not cache is worse than a stale one
-        try{ req = new Request(u, {cache:'reload'}); }catch(e){}
+        /* BF36: the app and its styles carry the release in their names, so the copy the page has just downloaded is the
+           right one. Asking again was a second 2 MB on every first visit. Everything else is still asked for afresh */
+        try{ req = new Request(u, {cache: /waymark-v[0-9]+-BF[0-9]+\.(js|css)$/.test(u) ? 'default' : 'reload'}); }catch(e){}
         /* v456-BF5: the page, the app and its styles must all arrive, or this version is not installed at all and the
            phone keeps the one it has (a page without its app would open to nothing on a hill with no signal) */
         return c.add(req).catch(e => { if (MUST.has(u)) throw e; return null; });
